@@ -1,6 +1,6 @@
 
 import { useState } from "react";
-import "./App.css";
+import "./app.css";
 
 function App() {
   const [form, setForm] = useState({
@@ -201,6 +201,7 @@ function App() {
             <p>
               Đã có tài khoản? <a href="/login">Đăng nhập</a>
             </p>
+            <p><a href="/admin/contribution-reports">Thống kê đóng góp</a></p>
             <span>© 2026 BlueMoon Management System</span>
           </div>
         </div>
