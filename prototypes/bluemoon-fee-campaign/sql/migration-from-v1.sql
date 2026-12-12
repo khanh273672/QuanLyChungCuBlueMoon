@@ -8,6 +8,9 @@ ALTER TABLE apartments
 ALTER TABLE fee_types
   ADD COLUMN pricing_method ENUM('PER_APARTMENT','PER_M2') NOT NULL DEFAULT 'PER_APARTMENT' AFTER is_mandatory;
 
+-- Phí tính theo m² (nếu không gán, phí cũ bị tính theo căn):
+UPDATE fee_types SET pricing_method = 'PER_M2' WHERE category IN ('SERVICE', 'MANAGEMENT');
+
 -- Mở rộng ENUM rồi đổi dữ liệu PARKING cũ (nếu có) sang loại mới
 ALTER TABLE fee_types
   MODIFY category ENUM('SERVICE','MANAGEMENT','PARKING','MOTORBIKE_PARKING','CAR_PARKING','UTILITY','CONTRIBUTION') NOT NULL;
