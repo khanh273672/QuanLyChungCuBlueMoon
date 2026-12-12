@@ -160,4 +160,22 @@ class FeeCampaignServiceTest {
 
         assertThrows(BadRequestException.class, () -> service.changeStatus(5L, CampaignStatus.OPEN));
     }
+
+    @Test
+    void draftCampaignCannotBeClosed() {
+        FeeCampaign c = openCampaign();
+        c.setStatus(CampaignStatus.DRAFT);
+        when(campaignRepo.findByIdWithDetails(5L)).thenReturn(Optional.of(c));
+
+        assertThrows(BadRequestException.class, () -> service.changeStatus(5L, CampaignStatus.CLOSED));
+    }
+
+    @Test
+    void openCampaignCannotGoBackToDraft() {
+        FeeCampaign c = openCampaign();
+        when(campaignRepo.findByIdWithDetails(5L)).thenReturn(Optional.of(c));
+
+        assertThrows(BadRequestException.class, () -> service.changeStatus(5L, CampaignStatus.DRAFT));
+        assertEquals(CampaignStatus.OPEN, c.getStatus());
+    }
 }

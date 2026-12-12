@@ -93,12 +93,12 @@ public class FeeCampaignService {
     }
 
     /**
-     * Chỉ cho OPEN -> CLOSED (không có hủy đợt, không mở lại).
+     * Chỉ cho OPEN -> CLOSED. Đợt DRAFT (dữ liệu chung) chỉ để đọc, không đóng/sửa trạng thái qua API này.
      */
     @Transactional
     public CampaignResponse changeStatus(Long id, CampaignStatus target) {
         FeeCampaign c = getCampaign(id);
-        if (c.getStatus() != CampaignStatus.OPEN || target == CampaignStatus.OPEN) {
+        if (c.getStatus() != CampaignStatus.OPEN || target != CampaignStatus.CLOSED) {
             throw new BadRequestException("Chỉ chuyển được từ OPEN sang CLOSED");
         }
         c.setStatus(target);

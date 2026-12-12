@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS apartments (
 CREATE TABLE IF NOT EXISTS fee_types (
   id           BIGINT AUTO_INCREMENT PRIMARY KEY,
   name         VARCHAR(100) NOT NULL,
-  category     ENUM('SERVICE','MANAGEMENT','MOTORBIKE_PARKING','CAR_PARKING','UTILITY','CONTRIBUTION') NOT NULL,
+  category     ENUM('SERVICE','MANAGEMENT','MOTORBIKE_PARKING','CAR_PARKING','UTILITY','WATER','ELECTRICITY','INTERNET','CONTRIBUTION') NOT NULL,
   unit_price   DECIMAL(18,2) NULL,
   is_mandatory BOOLEAN NOT NULL,
   pricing_method ENUM('PER_APARTMENT','PER_M2') NOT NULL DEFAULT 'PER_APARTMENT',
@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS fee_campaigns (
   name        VARCHAR(150) NOT NULL,
   start_date  DATE         NOT NULL,
   end_date    DATE         NULL,
-  status      ENUM('OPEN','CLOSED') NOT NULL DEFAULT 'OPEN',
+  status      ENUM('DRAFT','OPEN','CLOSED') NOT NULL DEFAULT 'OPEN',
   CONSTRAINT fk_campaign_type FOREIGN KEY (fee_type_id) REFERENCES fee_types(id),
   CONSTRAINT fk_campaign_user FOREIGN KEY (created_by)  REFERENCES users(id),
   CONSTRAINT chk_campaign_dates CHECK (end_date IS NULL OR end_date >= start_date)

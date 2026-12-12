@@ -36,7 +36,7 @@ curl -X POST localhost:8080/api/fee-campaigns -H 'Content-Type: application/json
 ```
 
 ## Quy tắc đã cài
-- Mã loại phí (`FeeCategory`): `SERVICE, MANAGEMENT, MOTORBIKE_PARKING, CAR_PARKING, UTILITY, CONTRIBUTION` — dùng chung cho Java và MySQL.
+- Mã loại phí (`FeeCategory`): `SERVICE, MANAGEMENT, MOTORBIKE_PARKING, CAR_PARKING, UTILITY, WATER, ELECTRICITY, INTERNET, CONTRIBUTION` — dùng chung cho Java và MySQL.
 - `CONTRIBUTION` ⇔ `is_mandatory = false` (kiểm tra ở service và CHECK trong DB).
 - Cách tính (`pricing_method` của loại phí):
   - `PER_APARTMENT`: mỗi căn = đơn giá.
@@ -45,7 +45,7 @@ curl -X POST localhost:8080/api/fee-campaigns -H 'Content-Type: application/json
 - Đợt tự nguyện: không tạo khoản, `amount_due = NULL`; khoản của căn do luồng 3 tạo khi nhận đóng góp đầu tiên.
 - `UNIQUE (campaign_id, apartment_id)`: mỗi căn một khoản trong một đợt.
 - Người tạo đợt (`created_by`) lấy từ tài khoản quản trị đang đăng nhập (`CurrentUserProvider`), không nhận từ request.
-- Đợt chỉ có `OPEN` và `CLOSED`; không có hủy đợt, không mở lại đợt đã đóng. (`VOID` bên Payment dùng để hủy một lần nộp.)
+- Trạng thái đợt: `DRAFT`, `OPEN`, `CLOSED`. Đợt `DRAFT` (dữ liệu chung) chỉ để đọc; API chỉ cho `OPEN → CLOSED`; không có hủy đợt, không mở lại đợt đã đóng. (`VOID` bên Payment dùng để hủy một lần nộp.)
 - Không có API sửa loại/tính bắt buộc của đợt đã tạo.
 
 ## Nâng cấp DB cũ
@@ -54,5 +54,5 @@ curl -X POST localhost:8080/api/fee-campaigns -H 'Content-Type: application/json
 ## Việc cần làm khi ghép vào backend chung
 - Chuyển code vào module backend chung (package, entity `FeeType`/`FeeCampaign`/`ApartmentCharge`), bỏ `prototypes/bluemoon-fee-campaign` và `users`/`apartments` bản tối thiểu.
 - Thay `HeaderCurrentUserProvider` bằng bản đọc từ SecurityContext + kiểm tra role quản trị.
-- Đối chiếu `fee_types.pricing_method`, `apartments.area` và ENUM `fee_campaigns.status` (`OPEN`, `CLOSED`) với schema chung, rồi thống nhất một bản.
+- Đối chiếu `fee_types.pricing_method`, `apartments.area` và ENUM `fee_campaigns.status` (`DRAFT`, `OPEN`, `CLOSED`) với schema chung, rồi thống nhất một bản.
 - Màn hình tạo đợt và liên kết chi tiết đợt → Payment với `campaignId` thuộc phía frontend/Payment của nhóm.
