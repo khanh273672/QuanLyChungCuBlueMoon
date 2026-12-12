@@ -1,5 +1,5 @@
 0.Thành viên nhóm:
-    -Nguyễn Quang Khánh - 202516818 
+    -Nguyễn Quang Khánh - 202516818 - xử lí luồng  nghiệp vụ đăng kí.
 1. Giới thiệu
     -Phần mềm quản lý thu phí chung cư BlueMoon là ứng dụng web được xây dựng nhằm hỗ trợ Ban quản trị chung cư trong việc quản lý các khoản thu, theo dõi tình hình đóng phí của các hộ gia đình và quản lý thông tin cư dân đang sinh sống tại chung cư.
 
