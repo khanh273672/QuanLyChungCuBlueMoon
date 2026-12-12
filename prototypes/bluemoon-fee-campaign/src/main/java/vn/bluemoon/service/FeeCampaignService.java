@@ -8,7 +8,6 @@ import vn.bluemoon.dto.CampaignResponse;
 import vn.bluemoon.dto.ChargeResponse;
 import vn.bluemoon.entity.*;
 import vn.bluemoon.exception.BadRequestException;
-import vn.bluemoon.exception.ConflictException;
 import vn.bluemoon.exception.NotFoundException;
 import vn.bluemoon.repository.*;
 import vn.bluemoon.security.CurrentUserProvider;
@@ -25,7 +24,6 @@ public class FeeCampaignService {
     private final ApartmentRepository apartmentRepo;
     private final ApartmentChargeRepository chargeRepo;
     private final CurrentUserProvider currentUser;
-    private final PaymentLookup paymentLookup;
 
     /** Bước 2 + 3 của luồng: lập đợt thu, rồi (với phí bắt buộc) tạo khoản cho từng căn. */
     @Transactional
@@ -95,17 +93,13 @@ public class FeeCampaignService {
     }
 
     /**
-     * Chỉ cho OPEN -> CLOSED / CANCELLED.
-     * Không cho CANCELLED nếu đợt đã có khoản nộp CONFIRMED (dùng CLOSED để đóng đợt).
+     * Chỉ cho OPEN -> CLOSED (không có hủy đợt, không mở lại).
      */
     @Transactional
     public CampaignResponse changeStatus(Long id, CampaignStatus target) {
         FeeCampaign c = getCampaign(id);
         if (c.getStatus() != CampaignStatus.OPEN || target == CampaignStatus.OPEN) {
-            throw new BadRequestException("Chỉ chuyển được từ OPEN sang CLOSED hoặc CANCELLED");
-        }
-        if (target == CampaignStatus.CANCELLED && paymentLookup.hasConfirmedPayment(id)) {
-            throw new ConflictException("Đợt thu đã có khoản nộp được xác nhận, không thể hủy; hãy đóng đợt (CLOSED)");
+            throw new BadRequestException("Chỉ chuyển được từ OPEN sang CLOSED");
         }
         c.setStatus(target);
         return CampaignResponse.from(c, chargeRepo.countByCampaignId(id));

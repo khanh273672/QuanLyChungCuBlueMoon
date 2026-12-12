@@ -20,7 +20,7 @@ mvn test
 | GET | `/api/fee-campaigns` | Danh sách đợt |
 | GET | `/api/fee-campaigns/{id}` | Chi tiết đợt |
 | GET | `/api/fee-campaigns/{id}/charges` | Khoản theo căn của đợt |
-| PATCH | `/api/fee-campaigns/{id}/status` | OPEN → CLOSED / CANCELLED |
+| PATCH | `/api/fee-campaigns/{id}/status` | OPEN → CLOSED |
 
 ### Ví dụ
 ```bash
@@ -45,7 +45,7 @@ curl -X POST localhost:8080/api/fee-campaigns -H 'Content-Type: application/json
 - Đợt tự nguyện: không tạo khoản, `amount_due = NULL`; khoản của căn do luồng 3 tạo khi nhận đóng góp đầu tiên.
 - `UNIQUE (campaign_id, apartment_id)`: mỗi căn một khoản trong một đợt.
 - Người tạo đợt (`created_by`) lấy từ tài khoản quản trị đang đăng nhập (`CurrentUserProvider`), không nhận từ request.
-- Hủy đợt (`CANCELLED`) bị chặn (409) nếu đợt có khoản nộp `CONFIRMED` (`PaymentLookup`); vẫn đóng đợt (`CLOSED`) được.
+- Đợt chỉ có `OPEN` và `CLOSED`; không có hủy đợt, không mở lại đợt đã đóng. (`VOID` bên Payment dùng để hủy một lần nộp.)
 - Không có API sửa loại/tính bắt buộc của đợt đã tạo.
 
 ## Nâng cấp DB cũ
@@ -54,6 +54,5 @@ curl -X POST localhost:8080/api/fee-campaigns -H 'Content-Type: application/json
 ## Việc cần làm khi ghép vào backend chung
 - Chuyển code vào module backend chung (package, entity `FeeType`/`FeeCampaign`/`ApartmentCharge`), bỏ `prototypes/bluemoon-fee-campaign` và `users`/`apartments` bản tối thiểu.
 - Thay `HeaderCurrentUserProvider` bằng bản đọc từ SecurityContext + kiểm tra role quản trị.
-- Thay `NoPaymentLookup` bằng truy vấn bảng `payments` (CONFIRMED theo `campaign_id`); xóa `NoPaymentLookup`.
-- Đối chiếu `fee_types.pricing_method`, `apartments.area` và ENUM `fee_campaigns.status` (có `CANCELLED`) với schema chung, rồi thống nhất một bản.
+- Đối chiếu `fee_types.pricing_method`, `apartments.area` và ENUM `fee_campaigns.status` (`OPEN`, `CLOSED`) với schema chung, rồi thống nhất một bản.
 - Màn hình tạo đợt và liên kết chi tiết đợt → Payment với `campaignId` thuộc phía frontend/Payment của nhóm.

@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS fee_campaigns (
   name        VARCHAR(150) NOT NULL,
   start_date  DATE         NOT NULL,
   end_date    DATE         NULL,
-  status      ENUM('OPEN','CLOSED','CANCELLED') NOT NULL DEFAULT 'OPEN',
+  status      ENUM('OPEN','CLOSED') NOT NULL DEFAULT 'OPEN',
   CONSTRAINT fk_campaign_type FOREIGN KEY (fee_type_id) REFERENCES fee_types(id),
   CONSTRAINT fk_campaign_user FOREIGN KEY (created_by)  REFERENCES users(id),
   CONSTRAINT chk_campaign_dates CHECK (end_date IS NULL OR end_date >= start_date)

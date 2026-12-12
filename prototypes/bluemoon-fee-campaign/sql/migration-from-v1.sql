@@ -15,5 +15,7 @@ UPDATE fee_types SET category = 'MOTORBIKE_PARKING' WHERE category = 'PARKING'; 
 ALTER TABLE fee_types
   MODIFY category ENUM('SERVICE','MANAGEMENT','MOTORBIKE_PARKING','CAR_PARKING','UTILITY','CONTRIBUTION') NOT NULL;
 
--- Nếu bảng fee_campaigns của DB chung chưa có CANCELLED:
--- ALTER TABLE fee_campaigns MODIFY status ENUM('OPEN','CLOSED','CANCELLED') NOT NULL DEFAULT 'OPEN';
+
+-- Đợt thu chỉ có OPEN/CLOSED (không có CANCELLED). Nếu DB đã tạo bằng schema cũ có CANCELLED:
+-- UPDATE fee_campaigns SET status = 'CLOSED' WHERE status = 'CANCELLED';
+-- ALTER TABLE fee_campaigns MODIFY status ENUM('OPEN','CLOSED') NOT NULL DEFAULT 'OPEN';

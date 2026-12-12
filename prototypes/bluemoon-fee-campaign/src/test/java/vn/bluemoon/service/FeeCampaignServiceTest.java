@@ -11,7 +11,6 @@ import vn.bluemoon.dto.CampaignRequest;
 import vn.bluemoon.dto.CampaignResponse;
 import vn.bluemoon.entity.*;
 import vn.bluemoon.exception.BadRequestException;
-import vn.bluemoon.exception.ConflictException;
 import vn.bluemoon.repository.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -29,7 +28,6 @@ class FeeCampaignServiceTest {
     @Mock ApartmentRepository apartmentRepo;
     @Mock ApartmentChargeRepository chargeRepo;
     @Mock vn.bluemoon.security.CurrentUserProvider currentUser;
-    @Mock PaymentLookup paymentLookup;
     @InjectMocks FeeCampaignService service;
 
     FeeType mandatory, voluntary;
@@ -146,30 +144,20 @@ class FeeCampaignServiceTest {
     }
 
     @Test
-    void cancelIsBlockedWhenCampaignHasConfirmedPayment() {
-        when(campaignRepo.findByIdWithDetails(5L)).thenReturn(Optional.of(openCampaign()));
-        when(paymentLookup.hasConfirmedPayment(5L)).thenReturn(true);
-
-        assertThrows(ConflictException.class, () -> service.changeStatus(5L, CampaignStatus.CANCELLED));
-    }
-
-    @Test
-    void cancelIsAllowedWithoutConfirmedPayment() {
-        FeeCampaign c = openCampaign();
-        when(campaignRepo.findByIdWithDetails(5L)).thenReturn(Optional.of(c));
-        when(paymentLookup.hasConfirmedPayment(5L)).thenReturn(false);
-
-        service.changeStatus(5L, CampaignStatus.CANCELLED);
-        assertEquals(CampaignStatus.CANCELLED, c.getStatus());
-    }
-
-    @Test
-    void closeIsAllowedEvenWithConfirmedPayment() {
+    void closeOpenCampaign() {
         FeeCampaign c = openCampaign();
         when(campaignRepo.findByIdWithDetails(5L)).thenReturn(Optional.of(c));
 
         service.changeStatus(5L, CampaignStatus.CLOSED);
         assertEquals(CampaignStatus.CLOSED, c.getStatus());
-        verifyNoInteractions(paymentLookup);
+    }
+
+    @Test
+    void closedCampaignCannotChangeStatusAgain() {
+        FeeCampaign c = openCampaign();
+        c.setStatus(CampaignStatus.CLOSED);
+        when(campaignRepo.findByIdWithDetails(5L)).thenReturn(Optional.of(c));
+
+        assertThrows(BadRequestException.class, () -> service.changeStatus(5L, CampaignStatus.OPEN));
     }
 }
