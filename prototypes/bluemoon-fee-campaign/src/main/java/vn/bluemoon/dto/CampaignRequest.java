@@ -6,12 +6,15 @@ import java.time.LocalDate;
 import java.util.List;
 
 /**
- * Phí bắt buộc: amountDue (hoặc unitPrice của loại phí) + apartmentIds (để trống = tất cả căn).
+ * Người tạo đợt KHÔNG nằm trong request: lấy từ tài khoản quản trị đang đăng nhập.
+ * <p>
+ * Phí bắt buộc: amountDue là đơn giá ghi đè (bỏ trống = dùng unitPrice của loại phí).
+ * Loại PER_APARTMENT: đơn giá = số tiền mỗi căn. Loại PER_M2: đơn giá/m², số tiền = đơn giá × diện tích căn.
+ * apartmentIds để trống = tất cả căn.
  * Đóng góp tự nguyện: không gửi amountDue và apartmentIds.
  */
 public record CampaignRequest(
         @NotNull Long feeTypeId,
-        @NotNull Long createdBy,
         @NotBlank @Size(max = 150) String name,
         @NotNull LocalDate startDate,
         LocalDate endDate,

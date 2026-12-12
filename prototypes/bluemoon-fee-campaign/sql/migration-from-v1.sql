@@ -1,0 +1,19 @@
+-- Dành cho DB prototype đã tạo bằng schema.sql bản cũ (MySQL 8.0.16+).
+-- Chạy một lần. Với DB chung của nhóm: chỉ dùng làm mẫu, đối chiếu tên cột thật trước khi chạy.
+
+ALTER TABLE apartments
+  ADD COLUMN area DECIMAL(10,2) NULL,
+  ADD CONSTRAINT chk_apartment_area CHECK (area IS NULL OR area > 0);
+
+ALTER TABLE fee_types
+  ADD COLUMN pricing_method ENUM('PER_APARTMENT','PER_M2') NOT NULL DEFAULT 'PER_APARTMENT' AFTER is_mandatory;
+
+-- Mở rộng ENUM rồi đổi dữ liệu PARKING cũ (nếu có) sang loại mới
+ALTER TABLE fee_types
+  MODIFY category ENUM('SERVICE','MANAGEMENT','PARKING','MOTORBIKE_PARKING','CAR_PARKING','UTILITY','CONTRIBUTION') NOT NULL;
+UPDATE fee_types SET category = 'MOTORBIKE_PARKING' WHERE category = 'PARKING';  -- xem lại từng dòng nếu có xe ô tô
+ALTER TABLE fee_types
+  MODIFY category ENUM('SERVICE','MANAGEMENT','MOTORBIKE_PARKING','CAR_PARKING','UTILITY','CONTRIBUTION') NOT NULL;
+
+-- Nếu bảng fee_campaigns của DB chung chưa có CANCELLED:
+-- ALTER TABLE fee_campaigns MODIFY status ENUM('OPEN','CLOSED','CANCELLED') NOT NULL DEFAULT 'OPEN';

@@ -11,6 +11,7 @@ import vn.bluemoon.dto.CampaignRequest;
 import vn.bluemoon.dto.CampaignResponse;
 import vn.bluemoon.entity.*;
 import vn.bluemoon.exception.BadRequestException;
+import vn.bluemoon.exception.ConflictException;
 import vn.bluemoon.repository.*;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -25,9 +26,10 @@ import static org.mockito.Mockito.*;
 class FeeCampaignServiceTest {
     @Mock FeeCampaignRepository campaignRepo;
     @Mock FeeTypeRepository typeRepo;
-    @Mock UserRepository userRepo;
     @Mock ApartmentRepository apartmentRepo;
     @Mock ApartmentChargeRepository chargeRepo;
+    @Mock vn.bluemoon.security.CurrentUserProvider currentUser;
+    @Mock PaymentLookup paymentLookup;
     @InjectMocks FeeCampaignService service;
 
     FeeType mandatory, voluntary;
@@ -48,7 +50,7 @@ class FeeCampaignServiceTest {
         voluntary.setMandatory(false);
 
         ReflectionTestUtils.setField(admin, "id", 9L);
-        lenient().when(userRepo.findById(9L)).thenReturn(Optional.of(admin));
+        lenient().when(currentUser.currentAdmin()).thenReturn(admin);
         lenient().when(campaignRepo.save(any(FeeCampaign.class))).thenAnswer(i -> i.getArgument(0));
     }
 
@@ -58,7 +60,7 @@ class FeeCampaignServiceTest {
         when(apartmentRepo.findAll()).thenReturn(List.of(new Apartment(), new Apartment(), new Apartment()));
 
         CampaignResponse res = service.create(new CampaignRequest(
-                1L, 9L, "Phí quản lý T12", LocalDate.of(2026, 12, 1), null,
+                1L, "Phí quản lý T12", LocalDate.of(2026, 12, 1), null,
                 LocalDate.of(2026, 12, 31), new BigDecimal("150000"), null));
 
         assertEquals(3, res.chargeCount());
@@ -77,7 +79,7 @@ class FeeCampaignServiceTest {
         when(typeRepo.findById(2L)).thenReturn(Optional.of(voluntary));
 
         CampaignResponse res = service.create(new CampaignRequest(
-                2L, 9L, "Quỹ vì người nghèo 2026", LocalDate.of(2026, 12, 1), null, null, null, null));
+                2L, "Quỹ vì người nghèo 2026", LocalDate.of(2026, 12, 1), null, null, null, null));
 
         assertEquals(0, res.chargeCount());
         verify(chargeRepo).saveAll(argThat(list -> !((Iterable<?>) list).iterator().hasNext()));
@@ -87,14 +89,87 @@ class FeeCampaignServiceTest {
     void voluntaryCampaignRejectsAmountDue() {
         when(typeRepo.findById(2L)).thenReturn(Optional.of(voluntary));
         assertThrows(BadRequestException.class, () -> service.create(new CampaignRequest(
-                2L, 9L, "X", LocalDate.of(2026, 12, 1), null, null, new BigDecimal("1000"), null)));
+                2L, "X", LocalDate.of(2026, 12, 1), null, null, new BigDecimal("1000"), null)));
     }
 
     @Test
     void rejectsEndDateBeforeStartDate() {
         when(typeRepo.findById(1L)).thenReturn(Optional.of(mandatory));
         assertThrows(BadRequestException.class, () -> service.create(new CampaignRequest(
-                1L, 9L, "X", LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 1),
+                1L, "X", LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 1),
                 null, new BigDecimal("1000"), null)));
+    }
+
+    private static Apartment apt(String code, String area) {
+        Apartment a = new Apartment();
+        ReflectionTestUtils.setField(a, "apartmentCode", code);
+        if (area != null) ReflectionTestUtils.setField(a, "area", new BigDecimal(area));
+        return a;
+    }
+
+    private FeeCampaign openCampaign() {
+        FeeCampaign c = new FeeCampaign();
+        ReflectionTestUtils.setField(c, "id", 5L);
+        c.setFeeType(mandatory);
+        c.setCreatedBy(admin);
+        c.setStatus(CampaignStatus.OPEN);
+        return c;
+    }
+
+    @Test
+    void perM2ChargeIsUnitPriceTimesArea() {
+        mandatory.setPricingMethod(PricingMethod.PER_M2);
+        mandatory.setUnitPrice(new BigDecimal("10000"));
+        when(typeRepo.findById(1L)).thenReturn(Optional.of(mandatory));
+        when(apartmentRepo.findAll()).thenReturn(List.of(apt("A101", "50"), apt("A102", "65.5")));
+
+        service.create(new CampaignRequest(1L, "Phí quản lý T12", LocalDate.of(2026, 12, 1),
+                null, null, null, null));
+
+        verify(chargeRepo).saveAll(argThat(list -> {
+            List<BigDecimal> amounts = new java.util.ArrayList<>();
+            for (Object o : (Iterable<?>) list) amounts.add(((ApartmentCharge) o).getAmountDue());
+            return amounts.equals(List.of(new BigDecimal("500000"), new BigDecimal("655000")));
+        }));
+    }
+
+    @Test
+    void perM2RejectsApartmentWithoutArea() {
+        mandatory.setPricingMethod(PricingMethod.PER_M2);
+        mandatory.setUnitPrice(new BigDecimal("10000"));
+        when(typeRepo.findById(1L)).thenReturn(Optional.of(mandatory));
+        when(apartmentRepo.findAll()).thenReturn(List.of(apt("A101", "50"), apt("A999", null)));
+
+        assertThrows(BadRequestException.class, () -> service.create(new CampaignRequest(
+                1L, "X", LocalDate.of(2026, 12, 1), null, null, null, null)));
+        verify(campaignRepo, never()).save(any());
+    }
+
+    @Test
+    void cancelIsBlockedWhenCampaignHasConfirmedPayment() {
+        when(campaignRepo.findByIdWithDetails(5L)).thenReturn(Optional.of(openCampaign()));
+        when(paymentLookup.hasConfirmedPayment(5L)).thenReturn(true);
+
+        assertThrows(ConflictException.class, () -> service.changeStatus(5L, CampaignStatus.CANCELLED));
+    }
+
+    @Test
+    void cancelIsAllowedWithoutConfirmedPayment() {
+        FeeCampaign c = openCampaign();
+        when(campaignRepo.findByIdWithDetails(5L)).thenReturn(Optional.of(c));
+        when(paymentLookup.hasConfirmedPayment(5L)).thenReturn(false);
+
+        service.changeStatus(5L, CampaignStatus.CANCELLED);
+        assertEquals(CampaignStatus.CANCELLED, c.getStatus());
+    }
+
+    @Test
+    void closeIsAllowedEvenWithConfirmedPayment() {
+        FeeCampaign c = openCampaign();
+        when(campaignRepo.findByIdWithDetails(5L)).thenReturn(Optional.of(c));
+
+        service.changeStatus(5L, CampaignStatus.CLOSED);
+        assertEquals(CampaignStatus.CLOSED, c.getStatus());
+        verifyNoInteractions(paymentLookup);
     }
 }

@@ -24,24 +24,36 @@ mvn test
 
 ### Ví dụ
 ```bash
-# Phí bắt buộc: tạo khoản cho tất cả căn
-curl -X POST localhost:8080/api/fee-campaigns -H 'Content-Type: application/json' -d '{
-  "feeTypeId":1,"createdBy":1,"name":"Phí quản lý T12/2026",
-  "startDate":"2026-12-01","dueDate":"2026-12-31","amountDue":150000}'
+# Phí bắt buộc: tạo khoản cho tất cả căn. Người tạo lấy từ tài khoản đăng nhập
+# (prototype: header X-Username). Phí quản lý là PER_M2 nên mỗi căn = 10.000đ × diện tích.
+curl -X POST localhost:8080/api/fee-campaigns -H 'Content-Type: application/json' -H 'X-Username: admin' -d '{
+  "feeTypeId":1,"name":"Phí quản lý T12/2026",
+  "startDate":"2026-12-01","dueDate":"2026-12-31"}'
 
 # Đóng góp tự nguyện: chỉ tạo đợt, chưa tạo khoản (amount_due = NULL, tạo ở luồng 3)
-curl -X POST localhost:8080/api/fee-campaigns -H 'Content-Type: application/json' -d '{
-  "feeTypeId":2,"createdBy":1,"name":"Quỹ vì người nghèo 2026","startDate":"2026-12-01"}'
+curl -X POST localhost:8080/api/fee-campaigns -H 'Content-Type: application/json' -H 'X-Username: admin' -d '{
+  "feeTypeId":2,"name":"Quỹ vì người nghèo 2026","startDate":"2026-12-01"}'
 ```
 
 ## Quy tắc đã cài
+- Mã loại phí (`FeeCategory`): `SERVICE, MANAGEMENT, MOTORBIKE_PARKING, CAR_PARKING, UTILITY, CONTRIBUTION` — dùng chung cho Java và MySQL.
 - `CONTRIBUTION` ⇔ `is_mandatory = false` (kiểm tra ở service và CHECK trong DB).
-- Phí bắt buộc: tạo `apartment_charges` cho từng căn, `amount_due` = `amountDue` của request hoặc `unit_price` của loại phí.
+- Cách tính (`pricing_method` của loại phí):
+  - `PER_APARTMENT`: mỗi căn = đơn giá.
+  - `PER_M2`: mỗi căn = đơn giá × diện tích căn, làm tròn về đồng (VD 10.000đ/m² × 50 m² = 500.000đ). Căn thiếu diện tích → 400, không tạo đợt.
+  - Đơn giá lấy từ `amountDue` của request (nếu có), không thì từ `unit_price` của loại phí.
 - Đợt tự nguyện: không tạo khoản, `amount_due = NULL`; khoản của căn do luồng 3 tạo khi nhận đóng góp đầu tiên.
 - `UNIQUE (campaign_id, apartment_id)`: mỗi căn một khoản trong một đợt.
+- Người tạo đợt (`created_by`) lấy từ tài khoản quản trị đang đăng nhập (`CurrentUserProvider`), không nhận từ request.
+- Hủy đợt (`CANCELLED`) bị chặn (409) nếu đợt có khoản nộp `CONFIRMED` (`PaymentLookup`); vẫn đóng đợt (`CLOSED`) được.
 - Không có API sửa loại/tính bắt buộc của đợt đã tạo.
 
-## Việc cần ghép với nhóm
-- `createdBy` đang truyền trong request; khi có đăng nhập (luồng 1) thì lấy từ người dùng hiện tại và kiểm tra role quản trị.
-- Entity `User`, `Apartment` ở đây là bản tối thiểu, thay bằng entity của nhóm.
-- Chặn hủy đợt đã có `payments` CONFIRMED (xem TODO trong `FeeCampaignService.changeStatus`).
+## Nâng cấp DB cũ
+Đã tạo DB bằng schema cũ: chạy `sql/migration-from-v1.sql` (thêm `apartments.area`, `fee_types.pricing_method`, đổi `PARKING` → `MOTORBIKE_PARKING`/`CAR_PARKING`).
+
+## Việc cần làm khi ghép vào backend chung
+- Chuyển code vào module backend chung (package, entity `FeeType`/`FeeCampaign`/`ApartmentCharge`), bỏ `prototypes/bluemoon-fee-campaign` và `users`/`apartments` bản tối thiểu.
+- Thay `HeaderCurrentUserProvider` bằng bản đọc từ SecurityContext + kiểm tra role quản trị.
+- Thay `NoPaymentLookup` bằng truy vấn bảng `payments` (CONFIRMED theo `campaign_id`); xóa `NoPaymentLookup`.
+- Đối chiếu `fee_types.pricing_method`, `apartments.area` và ENUM `fee_campaigns.status` (có `CANCELLED`) với schema chung, rồi thống nhất một bản.
+- Màn hình tạo đợt và liên kết chi tiết đợt → Payment với `campaignId` thuộc phía frontend/Payment của nhóm.

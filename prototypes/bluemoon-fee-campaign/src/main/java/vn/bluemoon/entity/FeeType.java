@@ -16,5 +16,8 @@ public class FeeType {
     private BigDecimal unitPrice;
     @Column(name = "is_mandatory")
     private boolean mandatory;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "pricing_method")
+    private PricingMethod pricingMethod = PricingMethod.PER_APARTMENT;
     private String description;
 }

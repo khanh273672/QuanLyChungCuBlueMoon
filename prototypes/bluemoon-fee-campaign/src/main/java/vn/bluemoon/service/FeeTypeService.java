@@ -7,6 +7,7 @@ import vn.bluemoon.dto.FeeTypeRequest;
 import vn.bluemoon.dto.FeeTypeResponse;
 import vn.bluemoon.entity.FeeCategory;
 import vn.bluemoon.entity.FeeType;
+import vn.bluemoon.entity.PricingMethod;
 import vn.bluemoon.exception.BadRequestException;
 import vn.bluemoon.repository.FeeTypeRepository;
 import java.util.List;
@@ -23,13 +24,18 @@ public class FeeTypeService {
         if (contribution == r.mandatory()) {
             throw new BadRequestException(contribution
                     ? "Loại CONTRIBUTION phải là khoản tự nguyện (mandatory = false)"
-                    : "Phí dịch vụ/quản lý/gửi xe/thu hộ phải là khoản bắt buộc (mandatory = true)");
+                    : "Phí dịch vụ/quản lý/gửi xe/tiện ích phải là khoản bắt buộc (mandatory = true)");
+        }
+        PricingMethod method = r.pricingMethod() != null ? r.pricingMethod() : PricingMethod.PER_APARTMENT;
+        if (contribution && method == PricingMethod.PER_M2) {
+            throw new BadRequestException("Khoản tự nguyện không tính theo m²");
         }
         FeeType t = new FeeType();
         t.setName(r.name().trim());
         t.setCategory(r.category());
         t.setUnitPrice(r.unitPrice());
         t.setMandatory(r.mandatory());
+        t.setPricingMethod(method);
         t.setDescription(r.description());
         return FeeTypeResponse.from(repo.save(t));
     }

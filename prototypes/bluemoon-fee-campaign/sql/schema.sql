@@ -10,15 +10,18 @@ CREATE TABLE IF NOT EXISTS users (
 
 CREATE TABLE IF NOT EXISTS apartments (
   id             BIGINT AUTO_INCREMENT PRIMARY KEY,
-  apartment_code VARCHAR(20) NOT NULL UNIQUE
+  apartment_code VARCHAR(20) NOT NULL UNIQUE,
+  area           DECIMAL(10,2) NULL,          -- m², dùng cho phí tính theo m²
+  CONSTRAINT chk_apartment_area CHECK (area IS NULL OR area > 0)
 );
 
 CREATE TABLE IF NOT EXISTS fee_types (
   id           BIGINT AUTO_INCREMENT PRIMARY KEY,
   name         VARCHAR(100) NOT NULL,
-  category     ENUM('SERVICE','MANAGEMENT','PARKING','UTILITY','CONTRIBUTION') NOT NULL,
+  category     ENUM('SERVICE','MANAGEMENT','MOTORBIKE_PARKING','CAR_PARKING','UTILITY','CONTRIBUTION') NOT NULL,
   unit_price   DECIMAL(18,2) NULL,
   is_mandatory BOOLEAN NOT NULL,
+  pricing_method ENUM('PER_APARTMENT','PER_M2') NOT NULL DEFAULT 'PER_APARTMENT',
   description  VARCHAR(255) NULL,
   -- Quy ước: CONTRIBUTION <=> tự nguyện
   CONSTRAINT chk_fee_type_contribution
