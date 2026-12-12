@@ -1,4 +1,3 @@
-
 import { useState } from "react";
 import "./app.css";
 
@@ -16,6 +15,7 @@ function App() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -28,7 +28,7 @@ function App() {
     setMessage("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage("");
     setSuccess(false);
@@ -65,16 +65,63 @@ function App() {
       return;
     }
 
-    // Demo frontend: chưa gửi dữ liệu lên Backend
-    setSuccess(true);
-    setMessage("Thông tin hợp lệ! Chức năng đăng ký sẽ được kết nối Backend sau.");
+    const API_URL = "http://localhost:8080/api/auth/register";
 
-    console.log("Thông tin đăng ký:", {
-      fullName: form.fullName,
-      email: form.email,
-      phone: form.phone,
-      username: form.username,
-    });
+    setLoading(true);
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          fullName: form.fullName.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim(),
+          username: form.username.trim(),
+          password: form.password,
+        }),
+      });
+
+      const contentType = res.headers.get("content-type") || "";
+      const data = contentType.includes("application/json")
+        ? await res.json()
+        : await res.text();
+
+      if (!res.ok) {
+        const errMsg =
+          typeof data === "string"
+            ? data || `Đăng ký thất bại (mã ${res.status}).`
+            : data.message || data.error || `Đăng ký thất bại (mã ${res.status}).`;
+        setSuccess(false);
+        setMessage(errMsg);
+        return;
+      }
+
+      setSuccess(true);
+      setMessage(
+        typeof data === "string"
+          ? data || "Đăng ký tài khoản thành công!"
+          : data.message || "Đăng ký tài khoản thành công!"
+      );
+
+      setForm({
+        fullName: "",
+        email: "",
+        phone: "",
+        username: "",
+        password: "",
+        confirmPassword: "",
+      });
+    } catch (err) {
+      setSuccess(false);
+      setMessage(
+        "Không thể kết nối tới Backend (kiểm tra server :8080, CORS hoặc mạng)."
+      );
+      console.error("Lỗi khi gọi API đăng ký:", err);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -192,8 +239,8 @@ function App() {
               </div>
             )}
 
-            <button type="submit" className="submit-btn">
-              ĐĂNG KÝ TÀI KHOẢN
+            <button type="submit" className="submit-btn" disabled={loading}>
+              {loading ? "ĐANG ĐĂNG KÝ..." : "ĐĂNG KÝ TÀI KHOẢN"}
             </button>
           </form>
 
