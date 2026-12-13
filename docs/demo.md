@@ -93,7 +93,7 @@ mysql --host=127.0.0.1 --user=root --password --default-character-set=utf8mb4 --
 
 Database mới tạo theo mục 2 đã có cấu trúc cho v2.
 
-1. Với phí gửi xe, đăng ký xe máy hoặc ô tô và căn hộ tại **Xe đăng ký**. Chọn **Lập phí theo tháng**, loại phí gửi xe và kỳ thu. Hệ thống tính trọn tháng cho xe đang gửi vào ngày đầu kỳ. Ngày cuối gửi xe vẫn tính là ngày gửi.
+1. Với phí gửi xe, đăng ký xe máy hoặc ô tô và căn hộ tại **Xe đăng ký**. Chọn **Lập phí theo tháng**, loại phí gửi xe và kỳ thu. Hệ thống tính trọn tháng cho xe đang gửi vào ngày đầu kỳ và bỏ qua xe đã có phí trong kỳ đó. Ngày cuối gửi xe vẫn tính là ngày gửi.
 2. Với điện, nước hoặc Internet, chọn loại phí, nhập kỳ, nhà cung cấp và từng dòng hóa đơn gồm căn hộ, mã hóa đơn và số tiền. Có thể nhập nhiều hóa đơn cho cùng một căn. Mã hóa đơn phải duy nhất theo nhà cung cấp, loại dịch vụ và kỳ.
 3. Chọn **Xem trước**, đối chiếu từng dòng và tổng tiền, rồi **Tạo đợt thu**. Mở đợt để kiểm tra chi tiết, ghi nhận và xác nhận biên nhận, sau đó xem **Thống kê phí bắt buộc**.
 

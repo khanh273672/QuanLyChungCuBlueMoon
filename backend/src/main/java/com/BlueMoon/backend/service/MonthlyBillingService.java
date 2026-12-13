@@ -26,6 +26,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -180,15 +181,20 @@ public class MonthlyBillingService {
                 """;
         if (locking) sql += " FOR UPDATE OF v";
         String vehicleType = type.getCategory() == FeeCategory.CAR_PARKING ? "CAR" : "MOTORBIKE";
-        List<Entry> entries = jdbc.query(sql, (rs, row) -> {
-            String plate = rs.getString("license_plate");
-            if (rs.getBoolean("billed")) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "Xe " + plate + " đã được lập phí trong kỳ này.");
-            }
-            return new Entry(rs.getLong("apartment_id"), rs.getString("apartment_code"), rs.getLong("id"),
-                    rate.id(), plate, amount, amount);
+        List<Entry> entries = jdbc.query(sql, rs -> {
+            if (!rs.next()) throw invalid("Không có xe thuộc loại này đang gửi vào ngày đầu kỳ.");
+            List<Entry> unbilled = new ArrayList<>();
+            do {
+                if (!rs.getBoolean("billed")) {
+                    unbilled.add(new Entry(rs.getLong("apartment_id"), rs.getString("apartment_code"), rs.getLong("id"),
+                            rate.id(), rs.getString("license_plate"), amount, amount));
+                }
+            } while (rs.next());
+            return unbilled;
         }, cutoff, cutoff, month.atEndOfMonth(), vehicleType, cutoff, cutoff);
-        if (entries.isEmpty()) throw invalid("Không có xe thuộc loại này đang gửi vào ngày đầu kỳ.");
+        if (entries.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Tất cả xe đủ điều kiện đã được lập phí trong kỳ này.");
+        }
         return entries;
     }
 

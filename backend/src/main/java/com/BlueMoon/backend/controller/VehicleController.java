@@ -75,9 +75,15 @@ public class VehicleController {
         checkOverlap(registrations, id, current.start(), endDate);
         if (endDate != null) {
             LocalDate billedMonth = jdbc.query("""
-                    SELECT billing_month FROM charge_items WHERE vehicle_id = ? AND billing_month IS NOT NULL
-                    ORDER BY billing_month DESC LIMIT 1 FOR UPDATE
-                    """, (rs, row) -> rs.getObject(1, LocalDate.class), id).stream().findFirst().orElse(null);
+                    SELECT ci.billing_month, c.start_date
+                    FROM charge_items ci JOIN apartment_charges ac ON ac.id = ci.charge_id
+                    JOIN fee_campaigns c ON c.id = ac.campaign_id
+                    WHERE ci.vehicle_id = ?
+                    ORDER BY COALESCE(ci.billing_month, c.start_date) DESC LIMIT 1 FOR UPDATE OF ci
+                    """, (rs, row) -> {
+                LocalDate month = rs.getObject("billing_month", LocalDate.class);
+                return month != null ? month : rs.getObject("start_date", LocalDate.class).withDayOfMonth(1);
+            }, id).stream().findFirst().orElse(null);
             if (billedMonth != null && endDate.isBefore(billedMonth)) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Ngày cuối gửi xe sớm hơn kỳ đã lập phí.");
             }
