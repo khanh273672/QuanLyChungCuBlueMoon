@@ -65,7 +65,7 @@ public class ResidentFeeService {
 
     @Transactional(readOnly = true)
     public Dashboard dashboard(String username) {
-        Account account = account(username);
+        Account account = account(username, false);
         if (account.apartmentId() == null) {
             return new Dashboard(username, null, List.of(), List.of());
         }
@@ -87,7 +87,7 @@ public class ResidentFeeService {
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
     public Receipt submit(String username, long chargeId, BigDecimal amount, String transactionRef) {
-        Account account = account(username);
+        Account account = account(username, true);
         if (account.apartmentId() == null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Tài khoản chưa được liên kết với căn hộ");
         }
@@ -112,14 +112,19 @@ public class ResidentFeeService {
         return receipt(saved, campaign.getName());
     }
 
-    private Account account(String username) {
-        return jdbc.query("""
+    private Account account(String username, boolean lock) {
+        String sql = """
                 SELECT u.id, r.apartment_id, a.apartment_code
                 FROM users u
                 LEFT JOIN residents r ON r.id = u.resident_id
                 LEFT JOIN apartments a ON a.id = r.apartment_id
                 WHERE u.username = ? AND u.role = 'RESIDENT' AND u.status = 'ACTIVE'
-                """, (rs, row) -> new Account(rs.getLong("id"), rs.getObject("apartment_id", Long.class),
+                """;
+        // Hold the account and its resident profile steady while recording a payment.
+        if (lock) {
+            sql += " FOR UPDATE OF u, r";
+        }
+        return jdbc.query(sql, (rs, row) -> new Account(rs.getLong("id"), rs.getObject("apartment_id", Long.class),
                 rs.getString("apartment_code")), username).stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản cư dân chưa hoạt động"));
     }

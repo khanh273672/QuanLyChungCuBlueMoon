@@ -68,3 +68,7 @@ Cư dân đăng ký và báo tên đăng nhập cho Ban quản trị. Ban quản
 Sau khi chuyển khoản theo thông tin Ban quản trị cung cấp, cư dân nhập số tiền và mã giao dịch. Trong **Đợt thu và thu phí**, Ban quản trị chọn đợt tương ứng, đối chiếu mã giao dịch với khoản chuyển tiền và xác nhận biên nhận. Khoản đang chờ được hiển thị riêng. Báo cáo chỉ cộng khoản đã xác nhận.
 
 Cả khoản cư dân gửi và khoản Ban quản trị ghi nhận đều dùng số dư khả dụng của phí bắt buộc, sau khi trừ các khoản đã thu và đang chờ. Nếu mã giao dịch sai, Ban quản trị chọn **Từ chối khoản nộp** để cư dân gửi lại với mã đúng. Biên nhận bị từ chối giữ mã đã gửi để đối chiếu.
+
+## Quản lý căn hộ và cư dân
+
+Ban quản trị dùng các trang **Căn hộ** và **Cư dân** để thêm, sửa và tìm kiếm hồ sơ. Trang cư dân tìm theo họ tên, mã căn, CCCD hoặc tên đăng nhập. Khi một tài khoản được gắn nhầm hồ sơ, vào **Liên kết cư dân**, chọn tài khoản trong **Sửa liên kết đã gán**, kiểm tra căn hiện tại rồi chọn hồ sơ đúng. Khoản phải thu và biên nhận đã có tiếp tục thuộc về căn hộ đã ghi nhận.
