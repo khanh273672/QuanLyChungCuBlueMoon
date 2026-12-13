@@ -16,12 +16,17 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 public class ResidentFeeService {
     public record Charge(long id, String campaign, String status, LocalDate dueDate, String due,
-                         String received, String pending, String outstanding, String available) {}
+                         String received, String pending, String outstanding, String available,
+                         List<ChargeLine> billingItems) {}
+    public record ChargeLine(long id, long chargeId, String month, String plate, String providerName,
+                             String providerRef, String amount) {}
     public record Receipt(String receiptNo, String campaign, String amount, String status) {}
     public record Dashboard(String username, String apartmentCode, List<Charge> charges, List<Receipt> receipts) {}
 
@@ -69,10 +74,21 @@ public class ResidentFeeService {
         if (account.apartmentId() == null) {
             return new Dashboard(username, null, List.of(), List.of());
         }
+        Map<Long, List<ChargeLine>> billingItems = jdbc.query("""
+                SELECT ci.id, ci.charge_id, ci.billing_month, v.license_plate, ci.provider_name, ci.provider_ref, ci.amount
+                FROM charge_items ci JOIN apartment_charges ac ON ac.id = ci.charge_id
+                LEFT JOIN vehicles v ON v.id = ci.vehicle_id
+                WHERE ac.apartment_id = ? AND ci.billing_month IS NOT NULL ORDER BY ci.id
+                """, (rs, row) -> new ChargeLine(rs.getLong("id"), rs.getLong("charge_id"),
+                rs.getObject("billing_month", LocalDate.class).toString().substring(0, 7),
+                rs.getString("license_plate"), rs.getString("provider_name"), rs.getString("provider_ref"),
+                rs.getBigDecimal("amount").toPlainString()), account.apartmentId()).stream()
+                .collect(Collectors.groupingBy(ChargeLine::chargeId));
         var items = jdbc.query(BALANCES + BALANCE_GROUP + " ORDER BY c.id DESC", (rs, row) -> balance(rs),
                 account.apartmentId()).stream().map(b -> new Charge(b.chargeId(), b.name(), b.status(), b.dueDate(),
                 b.due().toPlainString(), b.received().toPlainString(), b.pending().toPlainString(),
-                b.outstanding().toPlainString(), b.available().toPlainString())).toList();
+                b.outstanding().toPlainString(), b.available().toPlainString(),
+                billingItems.getOrDefault(b.chargeId(), List.of()))).toList();
         var receipts = jdbc.query("""
                 SELECT p.receipt_no, c.name, p.amount, p.status
                 FROM payments p

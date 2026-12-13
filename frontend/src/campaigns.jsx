@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import AdminHeader from './AdminHeader.jsx';
 import Feedback from './Feedback.jsx';
 import CampaignControls from './campaignControls.jsx';
-import { campaignPage, mandatoryFeePage, reportPage } from './adminRoutes.js';
+import { campaignPage, mandatoryFeePage, monthlyBillingPage, reportPage } from './adminRoutes.js';
 import { campaignRequest } from './campaignApi.js';
 import styles from './campaigns.module.css';
 import layout from './report.module.css';
@@ -38,7 +38,10 @@ function CampaignForm({ types, apartments, onCreate, busy, notice }) {
 
   return (
     <section className={styles.card} aria-labelledby="create-campaign-title">
-      <h2 id="create-campaign-title">Tạo đợt thu</h2>
+      <div className={styles.cardHeading}>
+        <h2 id="create-campaign-title">Tạo đợt thu</h2>
+        <a className={styles.textLink} href={monthlyBillingPage}>Lập phí theo tháng</a>
+      </div>
       <form className={styles.form} aria-label="Tạo đợt thu" onSubmit={submit}>
         <label>
           Loại phí
@@ -136,6 +139,27 @@ function PaymentForm({ campaign, apartments, onRecord, busy, notice }) {
       <Feedback notice={notice} />
       <button className={styles.primary} type="submit" disabled={busy || apartments.length === 0}>Ghi nhận khoản thu</button>
     </form>
+  );
+}
+
+function MonthlyItems({ items }) {
+  return (
+    <section className={styles.card} aria-labelledby="monthly-items">
+      <h2 id="monthly-items">Chi tiết khoản phải thu theo tháng</h2>
+      <div className={styles.tableWrap}>
+        <table>
+          <thead><tr><th scope="col">Căn hộ</th><th scope="col">Kỳ thu</th><th scope="col">Xe hoặc hóa đơn</th>
+            <th scope="col">Số tiền</th></tr></thead>
+          <tbody>{items.map(item => (
+            <tr key={item.id}>
+              <th scope="row">{item.apartmentCode}</th><td>{item.month.split('-').reverse().join('/')}</td>
+              <td>{item.plate ?? `${item.providerName} · ${item.providerRef}`}</td>
+              <td>{money.format(BigInt(item.amount))}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 
@@ -271,8 +295,9 @@ export default function CampaignPage() {
     Promise.all([
       campaignRequest(`${campaignsApi}/${selectedId}/charges`, options),
       campaignRequest(paymentsApi + '?' + new URLSearchParams({ campaignId: selectedId }), options),
-    ]).then(([charges, payments]) => {
-      if (!controller.signal.aborted) setDetails({ id: selectedId, charges, payments });
+      campaignRequest(`/api/admin/billing/${selectedId}/items`, options),
+    ]).then(([charges, payments, billingItems]) => {
+      if (!controller.signal.aborted) setDetails({ id: selectedId, charges, payments, billingItems });
     }).catch(error => {
       if (!controller.signal.aborted) setDetailError(error.message);
     });
@@ -366,6 +391,7 @@ export default function CampaignPage() {
                 </label>
                 {campaign && (
                   <CampaignControls key={campaign.id} campaign={campaign} charges={activeDetails?.charges}
+                    fixedPeriod={Boolean(activeDetails?.billingItems.length)}
                     busy={busy} notice={noticeFor('manage')}
                     onEdit={body => manageCampaign('', 'PUT', body, 'Đã cập nhật đợt')}
                     onClose={() => manageCampaign('/status', 'PATCH', { status: 'CLOSED' }, 'Đã đóng đợt')} />
@@ -402,6 +428,7 @@ export default function CampaignPage() {
               onReject={payment => changePayment(payment, 'reject', 'từ chối')}
               onVoid={payment => changePayment(payment, 'void', 'hủy')}
               busy={busy} notice={noticeFor('payment')} />}
+            {activeDetails?.billingItems.length > 0 && <MonthlyItems items={activeDetails.billingItems} />}
           </div>
         )}
     </main>

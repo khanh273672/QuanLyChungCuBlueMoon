@@ -13,6 +13,12 @@ public interface ApartmentChargeRepository extends JpaRepository<ApartmentCharge
     Optional<ApartmentCharge> findByCampaignIdAndApartmentId(Long campaignId, Long apartmentId);
     long countByCampaignId(Long campaignId);
 
+    @Query(value = """
+            SELECT COUNT(*) FROM charge_items ci JOIN apartment_charges ac ON ac.id = ci.charge_id
+              WHERE ac.campaign_id = :campaignId AND ci.billing_month IS NOT NULL
+            """, nativeQuery = true)
+    long countMonthlyBillingItems(@Param("campaignId") Long campaignId);
+
     @Modifying
     @Query("update ApartmentCharge charge set charge.dueDate = :dueDate where charge.campaign.id = :campaignId")
     void updateDueDate(@Param("campaignId") Long campaignId, @Param("dueDate") LocalDate dueDate);
