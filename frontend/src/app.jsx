@@ -1,7 +1,16 @@
-import { useState } from "react";
-import "./App.css";
+import { useEffect, useState } from "react";
+import Login from "./login.jsx";
+import { requestWithCsrf } from "./session.js";
+import "./app.css";
+
+const normalizePath = (p) => {
+  if (!p || p === "/") return "/login";
+  return p;
+};
 
 function App() {
+  const [path, setPath] = useState(() => normalizePath(window.location.pathname));
+
   const [form, setForm] = useState({
     fullName: "",
     email: "",
@@ -16,6 +25,26 @@ function App() {
   const [message, setMessage] = useState("");
   const [success, setSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    const onPopState = () => {
+      setPath(normalizePath(window.location.pathname));
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
+
+  const navigateTo = (nextPath) => {
+    const target = normalizePath(nextPath);
+    window.history.pushState({}, "", target);
+    setPath(target);
+    setMessage("");
+    setSuccess(false);
+  };
+
+  if (path === "/login") {
+    return <Login onNavigate={navigateTo} />;
+  }
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -65,11 +94,11 @@ function App() {
       return;
     }
 
-    const API_URL = "http://localhost:8080/api/auth/register";
+    const API_URL = "/api/auth/register";
 
     setLoading(true);
     try {
-      const res = await fetch(API_URL, {
+      const res = await requestWithCsrf(API_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -92,7 +121,9 @@ function App() {
         const errMsg =
           typeof data === "string"
             ? data || `Đăng ký thất bại (mã ${res.status}).`
-            : data.message || data.error || `Đăng ký thất bại (mã ${res.status}).`;
+            : data.message ||
+              data.error ||
+              `Đăng ký thất bại (mã ${res.status}).`;
         setSuccess(false);
         setMessage(errMsg);
         return;
@@ -135,8 +166,8 @@ function App() {
           <div className="brand-description">
             <h2>Quản lý thông minh</h2>
             <p>
-              Nền tảng hỗ trợ Ban quản trị quản lý căn hộ,
-              cư dân và các khoản thu phí tại chung cư BlueMoon.
+              Nền tảng hỗ trợ Ban quản trị quản lý căn hộ, cư dân và các khoản
+              thu phí tại chung cư BlueMoon.
             </p>
           </div>
 
@@ -246,8 +277,18 @@ function App() {
 
           <div className="form-footer">
             <p>
-              Đã có tài khoản? <a href="/login">Đăng nhập</a>
+              Đã có tài khoản?{" "}
+              <a
+                href="/login"
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigateTo("/login");
+                }}
+              >
+                Đăng nhập
+              </a>
             </p>
+            <p><a href="/admin/contribution-reports">Thống kê đóng góp</a></p>
             <span>© 2026 BlueMoon Management System</span>
           </div>
         </div>
