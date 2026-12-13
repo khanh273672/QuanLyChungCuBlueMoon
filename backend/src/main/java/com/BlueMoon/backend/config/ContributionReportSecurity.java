@@ -2,6 +2,7 @@ package com.BlueMoon.backend.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpMethod;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
@@ -16,6 +17,7 @@ import org.springframework.security.web.SecurityFilterChain;
 @Configuration
 public class ContributionReportSecurity {
     @Bean
+    @Order(1)
     SecurityFilterChain reportAccess(HttpSecurity http, JdbcTemplate jdbc) throws Exception {
         // Registration retains its existing public endpoint. This chain protects report reads.
         var provider = new DaoAuthenticationProvider(username -> jdbc.query("""
