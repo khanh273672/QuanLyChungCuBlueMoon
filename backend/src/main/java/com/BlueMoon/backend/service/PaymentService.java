@@ -21,6 +21,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Objects;
 import java.util.Optional;
 
 @Service
@@ -51,6 +52,9 @@ public class PaymentService {
         if (request.getAmount() == null || request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Số tiền nộp phải lớn hơn 0");
         }
+        if (request.getAmount().stripTrailingZeros().scale() > 0) {
+            throw new IllegalArgumentException("Số tiền nộp phải là số nguyên đồng");
+        }
         if (request.getReceiptNo() == null || request.getReceiptNo().isBlank()) {
             throw new IllegalArgumentException("Mã biên nhận không được để trống");
         }
@@ -65,9 +69,9 @@ public class PaymentService {
         FeeCampaign campaign = feeCampaignRepository.findByIdForUpdate(request.getCampaignId())
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy đợt thu"));
 
-        Optional<Payment> existingPayment = paymentRepository.findByReceiptNo(request.getReceiptNo().trim());
+        Optional<PaymentResponse> existingPayment = findRecordedPayment(request);
         if (existingPayment.isPresent()) {
-            return toResponse(existingPayment.get());
+            return existingPayment.get();
         }
 
         if (campaign.getStatus() != CampaignStatus.OPEN) {
@@ -103,14 +107,29 @@ public class PaymentService {
         payment.setPaidAt(null);
         payment.setMethod(request.getMethod().trim());
         payment.setStatus("PENDING");
-        payment.setTransactionRef(
-                (request.getTransactionRef() == null || request.getTransactionRef().isBlank())
-                        ? null
-                        : request.getTransactionRef().trim()
-        );
+        payment.setTransactionRef(normalizeTransactionRef(request.getTransactionRef()));
 
         Payment saved = paymentRepository.save(payment);
         return toResponse(saved);
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<PaymentResponse> findRecordedPayment(CreatePaymentRequest request) {
+        return paymentRepository.findByReceiptNo(request.getReceiptNo().trim()).map(payment -> {
+            ApartmentCharge charge = payment.getCharge();
+            if (!Objects.equals(charge.getCampaign().getId(), request.getCampaignId())
+                    || !Objects.equals(charge.getApartment().getId(), request.getApartmentId())
+                    || payment.getAmount().compareTo(request.getAmount()) != 0
+                    || !payment.getMethod().equalsIgnoreCase(request.getMethod().trim())
+                    || !Objects.equals(payment.getTransactionRef(), normalizeTransactionRef(request.getTransactionRef()))) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "Mã biên nhận đã được dùng cho khoản thu khác");
+            }
+            return toResponse(payment);
+        });
+    }
+
+    private String normalizeTransactionRef(String reference) {
+        return reference == null || reference.isBlank() ? null : reference.trim();
     }
 
     @Transactional

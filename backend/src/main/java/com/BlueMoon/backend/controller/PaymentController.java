@@ -3,9 +3,11 @@ package com.BlueMoon.backend.controller;
 import com.BlueMoon.backend.dto.CreatePaymentRequest;
 import com.BlueMoon.backend.dto.PaymentResponse;
 import com.BlueMoon.backend.service.PaymentService;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.security.Principal;
 import java.util.Map;
@@ -25,9 +27,19 @@ public class PaymentController {
         try {
             PaymentResponse response = paymentService.recordPayment(request, principal.getName());
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
+        } catch (DataIntegrityViolationException ex) {
+            // A concurrent request for another campaign can win the unique receipt constraint.
+            // Check the persisted receipt after the insert transaction has rolled back.
+            PaymentResponse response = paymentService.findRecordedPayment(request).orElseThrow(() -> ex);
+            return ResponseEntity.status(HttpStatus.CREATED).body(response);
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
         }
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> paymentStatusError(ResponseStatusException ex) {
+        return ResponseEntity.status(ex.getStatusCode()).body(Map.of("message", ex.getReason()));
     }
 
     @PatchMapping("/{id}/confirm")

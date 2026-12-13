@@ -45,6 +45,8 @@ Khi gọi API trực tiếp, lấy `headerName` và `token` từ `GET /api/auth/
 
 Backend lấy người tạo đợt và người ghi nhận khoản thu từ phiên. Chỉ đợt `OPEN` nhận khoản mới. Đợt `CLOSED` vẫn cho xác nhận khoản đã ghi nhận, còn đợt `DRAFT` chỉ dùng để đọc. API xác nhận từ chối khoản `VOID`.
 
+Gửi lại cùng mã biên nhận với cùng dữ liệu sẽ nhận về khoản đã lưu. Nếu đợt, căn hộ, số tiền, phương thức hoặc mã giao dịch thay đổi, API trả `409 Conflict`. Số tiền ghi nhận dùng đơn vị đồng nguyên.
+
 ## Kiểm tra kết quả
 
 Đăng nhập bằng tài khoản quản trị để mở `/admin/contribution-reports`. Đợt “Quỹ vì người nghèo tháng 12” cho kết quả **350.000 đồng, 2 căn, 3 lần đóng**. Lọc riêng ngày 04/12/2026 cho kết quả **50.000 đồng, 1 căn, 1 lần đóng**. Khoản chờ xác nhận và khoản hủy được loại khỏi báo cáo.
