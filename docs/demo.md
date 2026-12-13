@@ -1,4 +1,6 @@
-# Cài đặt và chạy demo BlueMoon
+# Cài mới và chạy demo BlueMoon v2
+
+Cài BlueMoon v2 trực tiếp từ nhánh `main` bằng một schema MySQL mới. Hai tệp SQL ở mục 2 cung cấp cấu trúc v2, tài khoản và dữ liệu để chạy demo.
 
 ## 1. Chuẩn bị
 
@@ -13,7 +15,7 @@ cd QuanLyChungCuBlueMoon
 
 ## 2. Khởi tạo dữ liệu demo
 
-Nạp hai tệp theo thứ tự dưới đây. Tệp đầu tạo schema `bluemoon_test` và dữ liệu kiểm thử nền. Tệp thứ hai cấp tài khoản demo và thêm đợt tiền điện. Dùng tài khoản MySQL có quyền tạo schema, bảng, thủ tục và trigger. [Cách nạp SQL bằng MySQL client](https://dev.mysql.com/doc/refman/8.4/en/batch-mode.html)
+Nạp hai tệp theo thứ tự dưới đây. `database/bluemoon-test.sql` tạo schema `bluemoon_test` với đầy đủ cấu trúc v2 và dữ liệu nền. `database/seed-demo.sql` cấp tài khoản demo và thêm đợt tiền điện tháng 12. Dùng tài khoản MySQL có quyền tạo schema, bảng, thủ tục và trigger. [Cách nạp SQL bằng MySQL client](https://dev.mysql.com/doc/refman/8.4/en/batch-mode.html)
 
 ```text
 mysql --host=127.0.0.1 --user=root --password --default-character-set=utf8mb4 --execute="SOURCE database/bluemoon-test.sql"
@@ -80,21 +82,11 @@ Các tài khoản này dành cho schema mẫu trên máy chạy demo. Mật kh�
 | Ban quản trị | `admin_demo` | `BlueMoonDemo2026!` |
 | Cư dân căn A102 | `cudan_demo` | `BlueMoonResident2026!` |
 
-## 5. Nâng cấp database đã có
-
-Chọn đúng schema hiện có và chạy lần lượt [migration cách tính phí](../database/migrations/001-fee-type-pricing-method.sql), [migration số điện thoại duy nhất](../database/migrations/002-unique-user-phone.sql) và [migration lưu mã giao dịch của biên nhận đã hủy](../database/migrations/003-voided-payment-reference.sql) trước khi khởi động phiên bản mới. Có thể dùng `--database=TÊN_SCHEMA --execute="SOURCE đường/dẫn/tệp.sql"` như bước nạp ở trên. Nếu migration số điện thoại báo trùng, đối chiếu các tài khoản trùng số trước khi chạy lại.
+## 5. Kiểm tra sau khi cài
 
 Để chạy kiểm tra sau khi cài, dùng `.\mvnw.cmd verify` trên PowerShell hoặc `sh ./mvnw verify` trên macOS và Linux trong thư mục `backend` với cùng cấu hình MySQL. Trong `frontend`, chạy `npm run lint` và `npm run build`.
 
 ## 6. Lập phí theo tháng
-
-Nếu nâng cấp database v1 đã có, hoàn thành các bước ở mục 5 rồi chạy [migration 004](../database/migrations/004-monthly-billing.sql) trước khi khởi động backend v2. Dùng lệnh dưới đây từ thư mục gốc repo với schema, cổng và tài khoản MySQL của bạn.
-
-```text
-mysql --host=127.0.0.1 --user=root --password --default-character-set=utf8mb4 --database=bluemoon_test --execute="SOURCE database/migrations/004-monthly-billing.sql"
-```
-
-Database mới tạo theo mục 2 đã có cấu trúc cho v2.
 
 1. Với phí gửi xe, đăng ký xe máy hoặc ô tô và căn hộ tại **Xe đăng ký**. Chọn **Lập phí theo tháng**, loại phí gửi xe và kỳ thu. Hệ thống tính trọn tháng cho xe đang gửi vào ngày đầu kỳ và bỏ qua xe đã có phí trong kỳ đó. Ngày cuối gửi xe vẫn tính là ngày gửi.
 2. Với điện, nước hoặc Internet, chọn loại phí, nhập kỳ, nhà cung cấp và từng dòng hóa đơn gồm căn hộ, mã hóa đơn và số tiền. Có thể nhập nhiều hóa đơn cho cùng một căn. Mã hóa đơn phải duy nhất theo nhà cung cấp, loại dịch vụ và kỳ.
@@ -109,3 +101,13 @@ Cư dân thấy chi tiết các xe hoặc hóa đơn thuộc căn hộ đã liê
 - **Phí theo tháng.** Dùng **Xe đăng ký** để quản lý xe theo căn và **Lập phí theo tháng** để tạo phí gửi xe hay nhập hóa đơn điện, nước, Internet. [Các bước lập phí theo tháng](#6-lập-phí-theo-tháng)
 
 Để thử ngay trên dữ liệu mới nạp, Ban quản trị mở đợt **Demo · Tiền điện tháng 12**. Căn A102 có biên nhận `DEMO-ELECTRIC-A102-02` trị giá **50.000 ₫** đang chờ đối chiếu. Chọn **Đối chiếu**, rồi chọn **Đã đối chiếu, xác nhận**. Sau khi xác nhận, **Thống kê phí bắt buộc** của đợt sẽ tăng số **Đã thu** từ **260.000 ₫** lên **310.000 ₫** và giảm **Còn phải thu** từ **280.000 ₫** xuống **230.000 ₫**. Dùng hai hồ sơ trình duyệt riêng nếu muốn mở hai tài khoản cùng lúc.
+
+## Nâng cấp database đã có
+
+Dùng phần này khi cần giữ dữ liệu trên một schema BlueMoon cũ. Sao lưu schema trước khi nâng cấp. Nếu schema chưa có đầy đủ các thay đổi trước v2, chạy lần lượt những migration còn thiếu trong [001](../database/migrations/001-fee-type-pricing-method.sql), [002](../database/migrations/002-unique-user-phone.sql) và [003](../database/migrations/003-voided-payment-reference.sql). Nếu migration 002 báo trùng số điện thoại, đối chiếu các tài khoản trùng số trước khi chạy lại.
+
+Khi schema đã đủ các thay đổi đến 003, chạy [migration 004](../database/migrations/004-monthly-billing.sql) để có cấu trúc lập phí theo tháng trước khi khởi động backend v2. Chạy từ thư mục gốc của repo và thay `TEN_SCHEMA` bằng tên schema cần nâng cấp.
+
+```text
+mysql --host=127.0.0.1 --user=root --password --default-character-set=utf8mb4 --database=TEN_SCHEMA --execute="SOURCE database/migrations/004-monthly-billing.sql"
+```

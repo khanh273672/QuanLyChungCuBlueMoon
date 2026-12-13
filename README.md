@@ -15,7 +15,7 @@
 
 Khoản nộp đi qua trạng thái chờ trước khi được cộng vào thống kê. Khi đóng đợt, Ban quản trị vẫn xử lý được các khoản đã ghi nhận. Web dùng mã giao dịch để đối chiếu chuyển khoản thực hiện bên ngoài ứng dụng.
 
-## Cài đặt và sử dụng
+## Cài mới BlueMoon v2
 
 Chuẩn bị Git, JDK 17, Node.js từ 22.12 kèm npm và MySQL 8.4 kèm chương trình `mysql`.
 
@@ -24,18 +24,17 @@ git clone --branch main https://github.com/khanh273672/QuanLyChungCuBlueMoon.git
 cd QuanLyChungCuBlueMoon
 ```
 
-1. **Khởi tạo database demo.** Nạp `database/bluemoon-test.sql` rồi `database/seed-demo.sql` để tạo schema `bluemoon_test`, tài khoản và dữ liệu mẫu. Schema tạo mới đã có cấu trúc v2. [Lệnh nạp SQL và cấp quyền MySQL](docs/demo.md#2-khởi-tạo-dữ-liệu-demo)
+1. **Tạo database v2.** Nạp `database/bluemoon-test.sql` để tạo schema `bluemoon_test` với đầy đủ bảng v2. Sau đó nạp `database/seed-demo.sql` để có tài khoản và dữ liệu demo. [Lệnh nạp SQL và cấp quyền MySQL](docs/demo.md#2-khởi-tạo-dữ-liệu-demo)
 2. **Khởi động hai phần của ứng dụng.** Chạy backend trên cổng 8080 với cấu hình MySQL vừa tạo. Trong terminal thứ hai, dựng và chạy frontend trên cổng 5173. [Lệnh chạy trên Windows, macOS và Linux](docs/demo.md#3-khởi-động-ứng-dụng)
 3. **Mở BlueMoon.** Vào trang đăng nhập và dùng tài khoản mẫu của Ban quản trị hoặc cư dân A102. [Mở trang đăng nhập](http://localhost:5173/login) · [Tài khoản demo](docs/demo.md#4-tài-khoản-demo) · [Cách sử dụng theo vai trò](docs/demo.md#7-sử-dụng-bluemoon)
-
-Nếu đã có database v1 và muốn giữ dữ liệu, sao lưu schema hiện có rồi áp dụng các migration còn thiếu đến `004` trước khi chạy backend từ `main`. [Hướng dẫn nâng cấp database](docs/demo.md#5-nâng-cấp-database-đã-có)
 
 ## Tài liệu bàn giao
 
 | Tài liệu | Nội dung |
 | --- | --- |
 | [ERD BlueMoon](docs/erd.md) | Bảng, khóa và quan hệ theo SQL hiện tại, kèm quy tắc tính báo cáo. |
-| [Cài đặt và demo](docs/demo.md) | Khởi tạo schema, nạp dữ liệu mẫu, chạy ứng dụng và nâng cấp database đã có. |
+| [Cài đặt và demo v2](docs/demo.md) | Tạo database v2 mới, nạp dữ liệu mẫu và sử dụng ứng dụng. |
+| [Nâng cấp database đã có](docs/demo.md#nâng-cấp-database-đã-có) | Cập nhật schema của nhóm đã có dữ liệu cần giữ. |
 | [API và cách kiểm tra thống kê](docs/contribution-statistics.md) | Phiên đăng nhập, API đợt thu, thu phí và báo cáo. |
 
 ## Thành viên nhóm
