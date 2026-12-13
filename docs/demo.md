@@ -79,11 +79,19 @@ Các tài khoản này dành cho schema mẫu trên máy chạy demo. Mật kh�
 
 ## 5. Nâng cấp database đã có
 
-Chọn đúng schema hiện có và chạy lần lượt [migration cách tính phí](../database/migrations/001-fee-type-pricing-method.sql), [migration số điện thoại duy nhất](../database/migrations/002-unique-user-phone.sql), [migration lưu mã giao dịch của biên nhận đã hủy](../database/migrations/003-voided-payment-reference.sql) và [migration phí theo tháng](../database/migrations/004-monthly-billing.sql) trước khi khởi động phiên bản mới. Có thể dùng `--database=TÊN_SCHEMA --execute="SOURCE đường/dẫn/tệp.sql"` như bước nạp ở trên. Nếu migration số điện thoại báo trùng, đối chiếu các tài khoản trùng số trước khi chạy lại. Schema mới tạo bằng mục 2 đã có cấu trúc mới.
+Chọn đúng schema hiện có và chạy lần lượt [migration cách tính phí](../database/migrations/001-fee-type-pricing-method.sql), [migration số điện thoại duy nhất](../database/migrations/002-unique-user-phone.sql) và [migration lưu mã giao dịch của biên nhận đã hủy](../database/migrations/003-voided-payment-reference.sql) trước khi khởi động phiên bản mới. Có thể dùng `--database=TÊN_SCHEMA --execute="SOURCE đường/dẫn/tệp.sql"` như bước nạp ở trên. Nếu migration số điện thoại báo trùng, đối chiếu các tài khoản trùng số trước khi chạy lại.
 
 Để chạy kiểm tra sau khi cài, dùng `.\mvnw.cmd verify` trên PowerShell hoặc `sh ./mvnw verify` trên macOS và Linux trong thư mục `backend` với cùng cấu hình MySQL. Trong `frontend`, chạy `npm run lint` và `npm run build`.
 
 ## 6. Lập phí theo tháng
+
+Nếu nâng cấp database v1 đã có, hoàn thành các bước ở mục 5 rồi chạy [migration 004](../database/migrations/004-monthly-billing.sql) trước khi khởi động backend v2. Dùng lệnh dưới đây từ thư mục gốc repo với schema, cổng và tài khoản MySQL của bạn.
+
+```text
+mysql --host=127.0.0.1 --user=root --password --default-character-set=utf8mb4 --database=bluemoon_test --execute="SOURCE database/migrations/004-monthly-billing.sql"
+```
+
+Database mới tạo theo mục 2 đã có cấu trúc cho v2.
 
 1. Với phí gửi xe, đăng ký xe máy hoặc ô tô và căn hộ tại **Xe đăng ký**. Chọn **Lập phí theo tháng**, loại phí gửi xe và kỳ thu. Hệ thống tính trọn tháng cho xe đang gửi vào ngày đầu kỳ. Ngày cuối gửi xe vẫn tính là ngày gửi.
 2. Với điện, nước hoặc Internet, chọn loại phí, nhập kỳ, nhà cung cấp và từng dòng hóa đơn gồm căn hộ, mã hóa đơn và số tiền. Có thể nhập nhiều hóa đơn cho cùng một căn. Mã hóa đơn phải duy nhất theo nhà cung cấp, loại dịch vụ và kỳ.
