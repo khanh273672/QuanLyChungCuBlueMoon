@@ -24,6 +24,8 @@ Backend dùng Java 17, Spring Boot, Spring Security và Maven Wrapper. Frontend 
 
 Trang demo có tài khoản Ban quản trị và cư dân A102. [Tài khoản đăng nhập demo](docs/demo.md#4-tài-khoản-demo)
 
+Nếu đã có database BlueMoon trên Windows, dùng `.\database\upgrade.ps1 -Database bluemoon_test` với tên schema đang dùng. [Hướng dẫn nâng cấp](docs/demo.md#5-nâng-cấp-database-đã-có)
+
 ## Tài liệu bàn giao
 
 | Tài liệu | Nội dung |
