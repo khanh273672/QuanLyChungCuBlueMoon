@@ -9,6 +9,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
 import com.BlueMoon.backend.dto.CampaignRequest;
 import com.BlueMoon.backend.dto.CampaignResponse;
+import com.BlueMoon.backend.dto.CampaignUpdateRequest;
 import com.BlueMoon.backend.model.*;
 import org.springframework.web.server.ResponseStatusException;
 import com.BlueMoon.backend.repository.*;
@@ -141,6 +142,61 @@ class FeeCampaignServiceTest {
         assertThrows(ResponseStatusException.class, () -> service.create(new CampaignRequest(
                 1L, "X", LocalDate.of(2026, 12, 1), null, null, null, null), "admin"));
         verify(campaignRepo, never()).save(any());
+    }
+
+    @Test
+    void updatingCampaignDatesLeavesChargeDeadlinesUnlessRequested() {
+        FeeCampaign c = openCampaign();
+        when(campaignRepo.findByIdForUpdate(5L)).thenReturn(Optional.of(c));
+        LocalDate start = LocalDate.of(2026, 12, 8);
+        LocalDate end = LocalDate.of(2026, 12, 28);
+
+        CampaignResponse updated = service.update(5L, new CampaignUpdateRequest(" Phí quản lý tháng 12 ", start, end, null));
+
+        assertEquals("Phí quản lý tháng 12", updated.name());
+        assertEquals(start, updated.startDate());
+        assertEquals(end, updated.endDate());
+        assertEquals(CampaignStatus.OPEN, updated.status());
+        verify(chargeRepo, never()).updateDueDate(any(), any());
+    }
+
+    @Test
+    void updatingAndClearingChargeDeadlinesAreExplicit() {
+        FeeCampaign c = openCampaign();
+        when(campaignRepo.findByIdForUpdate(5L)).thenReturn(Optional.of(c));
+        LocalDate start = LocalDate.of(2026, 12, 8);
+        LocalDate due = LocalDate.of(2026, 12, 26);
+
+        service.update(5L, new CampaignUpdateRequest("Phí quản lý", start, null, new CampaignUpdateRequest.DueDateUpdate(due)));
+        service.update(5L, new CampaignUpdateRequest("Phí quản lý", start, null, new CampaignUpdateRequest.DueDateUpdate(null)));
+
+        verify(chargeRepo).updateDueDate(5L, due);
+        verify(chargeRepo).updateDueDate(5L, null);
+    }
+
+    @Test
+    void closedCampaignCannotBeEdited() {
+        FeeCampaign c = openCampaign();
+        c.setStatus(CampaignStatus.CLOSED);
+        c.setName("Tên đã lưu");
+        when(campaignRepo.findByIdForUpdate(5L)).thenReturn(Optional.of(c));
+
+        assertThrows(ResponseStatusException.class, () -> service.update(5L,
+                new CampaignUpdateRequest("Tên mới", LocalDate.of(2026, 12, 8), null, null)));
+        assertEquals("Tên đã lưu", c.getName());
+        verifyNoInteractions(chargeRepo);
+    }
+
+    @Test
+    void invalidCampaignPeriodIsRejectedBeforeEditing() {
+        FeeCampaign c = openCampaign();
+        c.setName("Tên đã lưu");
+        when(campaignRepo.findByIdForUpdate(5L)).thenReturn(Optional.of(c));
+
+        assertThrows(ResponseStatusException.class, () -> service.update(5L,
+                new CampaignUpdateRequest("Tên mới", LocalDate.of(2026, 12, 8), LocalDate.of(2026, 12, 7), null)));
+        assertEquals("Tên đã lưu", c.getName());
+        verifyNoInteractions(chargeRepo);
     }
 
     @Test

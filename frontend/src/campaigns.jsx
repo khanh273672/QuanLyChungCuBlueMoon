@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import AdminHeader from './AdminHeader.jsx';
 import Feedback from './Feedback.jsx';
+import CampaignControls from './campaignControls.jsx';
 import { campaignPage, mandatoryFeePage, reportPage } from './adminRoutes.js';
 import { campaignRequest } from './campaignApi.js';
 import styles from './campaigns.module.css';
@@ -10,7 +11,6 @@ const campaignsApi = '/api/fee-campaigns';
 const paymentsApi = '/api/payments';
 const today = () => new Date().toLocaleDateString('sv-SE');
 const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
-const campaignStatus = { OPEN: 'Đang mở', CLOSED: 'Đã đóng', DRAFT: 'Bản nháp' };
 const paymentStatus = { PENDING: 'Chờ xác nhận', CONFIRMED: 'Đã xác nhận', VOID: 'Đã hủy' };
 
 function CampaignForm({ types, apartments, onCreate, busy, notice }) {
@@ -291,6 +291,20 @@ export default function CampaignPage() {
     });
   }
 
+  function manageCampaign(suffix, method, body, resultLabel) {
+    return run('manage', async () => {
+      const updated = await campaignRequest(`${campaignsApi}/${campaign.id}${suffix}`, { method, body });
+      setCatalog(current => ({
+        ...current,
+        campaigns: current.campaigns.map(item => item.id === updated.id ? updated : item),
+      }));
+      setDetails(null);
+      setDetailError('');
+      setVersion(current => current + 1);
+      return `${resultLabel} “${updated.name}”.`;
+    });
+  }
+
   function confirm(payment) {
     return run('payment', async () => {
       await campaignRequest(`${paymentsApi}/${payment.id}/confirm`, { method: 'PATCH' });
@@ -319,8 +333,8 @@ export default function CampaignPage() {
             <div className={styles.columns}>
               <CampaignForm types={catalog.types} apartments={catalog.apartments}
                 onCreate={create} busy={busy} notice={noticeFor('create')} />
-              <section className={styles.card} aria-labelledby="record-payment-title">
-                <h2 id="record-payment-title">Ghi nhận khoản thu</h2>
+              <section className={styles.card} aria-labelledby="manage-campaign-title">
+                <h2 id="manage-campaign-title">Quản lý đợt thu</h2>
                 <label className={styles.campaignSelect}>
                   Đợt thu
                   <select value={selectedId} disabled={busy || catalog.campaigns.length === 0} onChange={event => {
@@ -332,10 +346,10 @@ export default function CampaignPage() {
                   </select>
                 </label>
                 {campaign && (
-                  <p className={styles.campaignInfo}>
-                    <span>{campaign.feeTypeName}</span>
-                    <span className={styles.badge} data-status={campaign.status}>{campaignStatus[campaign.status]}</span>
-                  </p>
+                  <CampaignControls key={campaign.id} campaign={campaign} charges={activeDetails?.charges}
+                    busy={busy} notice={noticeFor('manage')}
+                    onEdit={body => manageCampaign('', 'PUT', body, 'Đã cập nhật đợt')}
+                    onClose={() => manageCampaign('/status', 'PATCH', { status: 'CLOSED' }, 'Đã đóng đợt')} />
                 )}
                 {detailError ? (
                   <>
@@ -347,15 +361,18 @@ export default function CampaignPage() {
                   </>
                 )
                   : campaign?.status === 'OPEN' && activeDetails ? (
-                    <PaymentForm key={selectedId} campaign={campaign} onRecord={record} busy={busy}
-                      apartments={campaign.mandatory
-                        ? activeDetails.charges.map(charge => ({
-                          id: charge.apartmentId,
-                          apartmentCode: charge.apartmentCode,
-                          amountDue: charge.amountDue,
-                        }))
-                        : catalog.apartments}
-                      notice={noticeFor('record')} />
+                    <>
+                      <h3 className={styles.paymentHeading}>Ghi nhận khoản thu</h3>
+                      <PaymentForm key={selectedId} campaign={campaign} onRecord={record} busy={busy}
+                        apartments={campaign.mandatory
+                          ? activeDetails.charges.map(charge => ({
+                            id: charge.apartmentId,
+                            apartmentCode: charge.apartmentCode,
+                            amountDue: charge.amountDue,
+                          }))
+                          : catalog.apartments}
+                        notice={noticeFor('record')} />
+                    </>
                   ) : campaign?.status === 'OPEN' ? <p className={styles.muted}>Đang tải thông tin đợt thu…</p>
                     : campaign ? <p className={styles.muted}>Chỉ có thể ghi nhận khoản thu mới khi đợt đang mở.</p>
                       : null}
