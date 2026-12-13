@@ -17,6 +17,7 @@ import com.BlueMoon.backend.repository.PaymentRepository;
 import com.BlueMoon.backend.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -28,6 +29,8 @@ import java.util.Optional;
 
 @Service
 public class PaymentService {
+    private static final List<String> RESERVED_STATUSES = List.of("PENDING", "CONFIRMED");
+    private static final List<String> COLLECTED_STATUSES = List.of("CONFIRMED");
 
     private final PaymentRepository paymentRepository;
     private final ApartmentChargeRepository apartmentChargeRepository;
@@ -49,7 +52,7 @@ public class PaymentService {
         this.userRepository = userRepository;
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public PaymentResponse recordPayment(CreatePaymentRequest request, String username) {
         if (request.getAmount() == null || request.getAmount().compareTo(BigDecimal.ZERO) <= 0) {
             throw new IllegalArgumentException("Số tiền nộp phải lớn hơn 0");
@@ -107,6 +110,8 @@ public class PaymentService {
 
     Payment savePendingPayment(ApartmentCharge charge, User recorder, String receipt, BigDecimal amount,
                                String method, String transactionRef) {
+        requireAvailableBalance(charge, amount, RESERVED_STATUSES,
+                "Số tiền vượt mức có thể thu sau khi tính các khoản đang chờ xác nhận");
         Payment payment = new Payment();
         payment.setCharge(charge);
         payment.setRecordedBy(recorder);
@@ -116,6 +121,15 @@ public class PaymentService {
         payment.setStatus("PENDING");
         payment.setTransactionRef(transactionRef);
         return paymentRepository.save(payment);
+    }
+
+    private void requireAvailableBalance(ApartmentCharge charge, BigDecimal amount, List<String> statuses,
+                                         String message) {
+        BigDecimal due = charge.getAmountDue();
+        // A voluntary contribution has no fixed amount due.
+        if (due != null && paymentRepository.sumForCharge(charge.getId(), statuses).add(amount).compareTo(due) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, message);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -145,10 +159,9 @@ public class PaymentService {
         return paymentRepository.findForCampaign(campaignId).stream().map(PaymentListItem::from).toList();
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public PaymentResponse confirmPayment(Long paymentId) {
-        Payment payment = paymentRepository.findByIdForUpdate(paymentId)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lần nộp tiền"));
+        Payment payment = lockPayment(paymentId);
 
         if ("CONFIRMED".equalsIgnoreCase(payment.getStatus())) {
             return toResponse(payment);
@@ -159,12 +172,41 @@ public class PaymentService {
         if (payment.getCharge().getCampaign().getStatus() == CampaignStatus.DRAFT) {
             throw new IllegalArgumentException("Không thể xác nhận khoản thu của đợt nháp.");
         }
+        requireAvailableBalance(payment.getCharge(), payment.getAmount(), COLLECTED_STATUSES,
+                "Không thể xác nhận vì số tiền vượt phần phí còn phải thu");
 
         payment.setStatus("CONFIRMED");
         if (payment.getPaidAt() == null) {
             payment.setPaidAt(LocalDateTime.now());
         }
         return toResponse(paymentRepository.save(payment));
+    }
+
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public PaymentResponse rejectResidentPayment(Long paymentId) {
+        Payment payment = lockPayment(paymentId);
+        if (!"RESIDENT".equals(payment.getRecordedBy().getRole())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Chỉ có thể từ chối khoản do cư dân gửi");
+        }
+        if ("VOID".equals(payment.getStatus())) {
+            return toResponse(payment);
+        }
+        if (!"PENDING".equals(payment.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Chỉ có thể từ chối khoản đang chờ xác nhận");
+        }
+        payment.setStatus("VOID");
+        return toResponse(paymentRepository.save(payment));
+    }
+
+    private Payment lockPayment(Long paymentId) {
+        long campaignId = paymentRepository.findCampaignId(paymentId).orElseThrow(PaymentService::paymentNotFound);
+        // Keep the campaign locked before reading or changing a receipt, as in both recording flows.
+        feeCampaignRepository.findByIdForUpdate(campaignId).orElseThrow(PaymentService::paymentNotFound);
+        return paymentRepository.findByIdForUpdate(paymentId).orElseThrow(PaymentService::paymentNotFound);
+    }
+
+    private static ResponseStatusException paymentNotFound() {
+        return new ResponseStatusException(HttpStatus.BAD_REQUEST, "Không tìm thấy lần nộp tiền");
     }
 
     private PaymentResponse toResponse(Payment payment) {

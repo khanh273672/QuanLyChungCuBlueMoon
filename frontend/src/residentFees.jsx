@@ -7,7 +7,7 @@ import styles from './campaigns.module.css';
 import layout from './report.module.css';
 
 const endpoint = '/api/resident/fees';
-const paymentStatus = { PENDING: 'Chờ xác nhận', CONFIRMED: 'Đã xác nhận', VOID: 'Đã hủy' };
+const paymentStatus = { PENDING: 'Chờ xác nhận', CONFIRMED: 'Đã xác nhận', VOID: 'Đã từ chối' };
 
 function Charges({ charges, onPay }) {
   if (!charges.length) return <p className={styles.muted}>Căn hộ chưa có khoản phí bắt buộc được giao.</p>;

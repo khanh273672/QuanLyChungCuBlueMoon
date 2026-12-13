@@ -44,6 +44,7 @@ Khi gọi API trực tiếp, lấy `headerName` và `token` từ `GET /api/auth/
 | `POST /api/payments` | Ghi nhận khoản thu `PENDING` bằng `campaignId`, `apartmentId`, `receiptNo`, `amount` và `method`. |
 | `GET /api/payments?campaignId={id}` | Xem các biên nhận và trạng thái theo đợt. |
 | `PATCH /api/payments/{id}/confirm` | Xác nhận khoản đang chờ. Báo cáo bắt đầu tính khoản thu từ lúc xác nhận. |
+| `PATCH /api/payments/{id}/reject` | Ban quản trị từ chối khoản đang chờ do cư dân gửi. Biên nhận chuyển sang `VOID` và giải phóng số tiền đang giữ. |
 | `PATCH /api/fee-campaigns/{id}/status` | Gửi trạng thái `CLOSED` để đóng đợt đang mở. |
 
 Backend lấy người tạo đợt và người ghi nhận khoản thu từ phiên. Chỉ đợt `OPEN` nhận khoản mới. Đợt `CLOSED` vẫn cho xác nhận khoản đã ghi nhận, còn đợt `DRAFT` chỉ dùng để đọc. API xác nhận từ chối khoản `VOID`.
@@ -65,3 +66,5 @@ Phần tạo khoản thu ghi `fee_campaigns` và `apartment_charges`. Phần thu
 Cư dân đăng ký và báo tên đăng nhập cho Ban quản trị. Ban quản trị dùng trang **Liên kết cư dân** để gắn tài khoản với hồ sơ có sẵn. Sau khi đăng nhập, cư dân vào `/resident/fees` và xem các khoản phí bắt buộc đã phân bổ cho căn hộ của mình.
 
 Sau khi chuyển khoản theo thông tin Ban quản trị cung cấp, cư dân nhập số tiền và mã giao dịch. Trong **Đợt thu và thu phí**, Ban quản trị chọn đợt tương ứng, đối chiếu mã giao dịch với khoản chuyển tiền và xác nhận biên nhận. Khoản đang chờ được hiển thị riêng. Báo cáo chỉ cộng khoản đã xác nhận.
+
+Cả khoản cư dân gửi và khoản Ban quản trị ghi nhận đều dùng số dư khả dụng của phí bắt buộc, sau khi trừ các khoản đã thu và đang chờ. Nếu mã giao dịch sai, Ban quản trị chọn **Từ chối khoản nộp** để cư dân gửi lại với mã đúng. Biên nhận bị từ chối giữ mã đã gửi để đối chiếu.

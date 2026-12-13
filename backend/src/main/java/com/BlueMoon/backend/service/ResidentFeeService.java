@@ -26,14 +26,14 @@ public class ResidentFeeService {
     public record Dashboard(String username, String apartmentCode, List<Charge> charges, List<Receipt> receipts) {}
 
     private record Account(long id, Long apartmentId, String apartmentCode) {}
-    private record Balance(long chargeId, long campaignId, String name, String status, LocalDate dueDate,
+    private record Balance(long chargeId, String name, String status, LocalDate dueDate,
                            BigDecimal due, BigDecimal received, BigDecimal pending) {
         BigDecimal outstanding() { return due.subtract(received).max(BigDecimal.ZERO); }
         BigDecimal available() { return outstanding().subtract(pending).max(BigDecimal.ZERO); }
     }
 
     private static final String BALANCES = """
-            SELECT ac.id, c.id AS campaign_id, c.name, c.status, ac.due_date, COALESCE(ac.amount_due, 0) AS amount_due,
+            SELECT ac.id, c.name, c.status, ac.due_date, COALESCE(ac.amount_due, 0) AS amount_due,
                    COALESCE(SUM(CASE WHEN p.status = 'CONFIRMED' THEN p.amount ELSE 0 END), 0) AS received,
                    COALESCE(SUM(CASE WHEN p.status = 'PENDING' THEN p.amount ELSE 0 END), 0) AS pending
             FROM apartment_charges ac
@@ -92,8 +92,8 @@ public class ResidentFeeService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Tài khoản chưa được liên kết với căn hộ");
         }
         String reference = transactionRef.trim();
-        long campaignId = ownedBalance(account, chargeId).campaignId();
-        // Share the campaign lock with the admin recording flow, then read the latest remaining balance.
+        long campaignId = ownedCampaign(account, chargeId);
+        // Keep the same lock as the admin while recording and reserving the balance.
         var campaign = campaigns.findByIdForUpdate(campaignId).orElseThrow(ResidentFeeService::notFound);
         var previous = payments.findByTransactionRef(reference);
         if (previous.isPresent()) {
@@ -106,10 +106,6 @@ public class ResidentFeeService {
         }
         if (campaign.getStatus() != CampaignStatus.OPEN) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Đợt thu này đã ngừng nhận khoản nộp mới");
-        }
-        if (amount.compareTo(ownedBalance(account, chargeId).available()) > 0) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Số tiền vượt mức có thể gửi sau khi tính các khoản đang chờ xác nhận");
         }
         Payment saved = paymentService.savePendingPayment(charges.getReferenceById(chargeId),
                 users.getReferenceById(account.id()), "RES-" + UUID.randomUUID(), amount, "TRANSFER", reference);
@@ -128,13 +124,19 @@ public class ResidentFeeService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "Tài khoản cư dân chưa hoạt động"));
     }
 
-    private Balance ownedBalance(Account account, long chargeId) {
-        return jdbc.query(BALANCES + " AND ac.id = ? " + BALANCE_GROUP, (rs, row) -> balance(rs),
-                account.apartmentId(), chargeId).stream().findFirst().orElseThrow(ResidentFeeService::notFound);
+    private long ownedCampaign(Account account, long chargeId) {
+        return jdbc.query("""
+                SELECT c.id
+                FROM apartment_charges ac
+                JOIN fee_campaigns c ON c.id = ac.campaign_id
+                JOIN fee_types ft ON ft.id = c.fee_type_id
+                WHERE ac.apartment_id = ? AND ac.id = ? AND ft.is_mandatory = TRUE AND c.status <> 'DRAFT'
+                """, (rs, row) -> rs.getLong("id"), account.apartmentId(), chargeId)
+                .stream().findFirst().orElseThrow(ResidentFeeService::notFound);
     }
 
     private static Balance balance(java.sql.ResultSet rs) throws java.sql.SQLException {
-        return new Balance(rs.getLong("id"), rs.getLong("campaign_id"), rs.getString("name"),
+        return new Balance(rs.getLong("id"), rs.getString("name"),
                 rs.getString("status"), rs.getObject("due_date", LocalDate.class), rs.getBigDecimal("amount_due"),
                 rs.getBigDecimal("received"), rs.getBigDecimal("pending"));
     }

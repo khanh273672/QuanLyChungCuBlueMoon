@@ -58,4 +58,9 @@ public class PaymentController {
             return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
         }
     }
+
+    @PatchMapping("/{id}/reject")
+    public PaymentResponse rejectPayment(@PathVariable Long id) {
+        return paymentService.rejectResidentPayment(id);
+    }
 }
