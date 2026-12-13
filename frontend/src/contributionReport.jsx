@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import AdminHeader from './AdminHeader.jsx';
 import { loginFor, reportPage } from './adminRoutes.js';
+import { formatReportAmount as amount, reportDateLabel as dateLabel, ReportMetric as Metric } from './reportPresentation.jsx';
 import styles from './report.module.css';
 
 const endpoint = '/api/admin/contribution-reports';
@@ -17,19 +18,6 @@ async function getReport(path, { signal, params } = {}) {
     throw error;
   }
   return response.json();
-}
-const money = new Intl.NumberFormat('vi-VN', {
-  style: 'currency', currency: 'VND', maximumFractionDigits: 0,
-});
-const amount = value => money.format(window.BigInt(value));
-const dateLabel = value => value.slice(0, 10).split('-').reverse().join('/');
-
-function Metric({ label, value }) {
-  return (
-    <div className={styles.metric}>
-      <div><p>{label}</p><strong>{value}</strong></div>
-    </div>
-  );
 }
 
 function ReportTable({ report }) {
