@@ -34,6 +34,10 @@ Trong `backend`, dùng `mvn spring-boot:run` hoặc Maven Wrapper. Trong `fronte
 
 Khi gọi API trực tiếp, lấy `headerName` và `token` từ `GET /api/auth/csrf`, rồi gửi token trong header tương ứng khi đăng ký, đăng nhập, đăng xuất hoặc gửi yêu cầu thay đổi dữ liệu. Giữ cookie giữa các lần gọi và lấy token mới sau đăng nhập. `POST /api/auth/logout` kết thúc phiên.
 
+Trang **Tài khoản** cho cư dân và Ban quản trị cập nhật họ tên, email và số điện thoại. Đổi email hoặc mật khẩu cần xác minh bằng mật khẩu hiện tại. Sau khi đổi mật khẩu, các phiên cũ hết hiệu lực và người dùng đăng nhập lại bằng mật khẩu mới.
+
+Với database đã tạo trước tính năng này, chạy `database/migrations/002-unique-user-phone.sql` trong schema BlueMoon để bảo đảm mỗi số điện thoại thuộc một tài khoản. Nếu migration báo trùng, đối chiếu các tài khoản trùng số trước khi chạy lại.
+
 ## API đợt thu và thanh toán
 
 | Yêu cầu | Kết quả |

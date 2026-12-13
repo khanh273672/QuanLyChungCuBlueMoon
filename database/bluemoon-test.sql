@@ -35,6 +35,7 @@ CREATE TABLE users (
     role ENUM('RESIDENT','ADMIN') NOT NULL DEFAULT 'RESIDENT',
     status ENUM('PENDING','ACTIVE','DISABLED') NOT NULL DEFAULT 'PENDING',
     resident_id BIGINT UNIQUE,
+    CONSTRAINT uq_users_phone UNIQUE (phone),
     FOREIGN KEY (resident_id) REFERENCES residents(id)
 ) ENGINE=InnoDB;
 

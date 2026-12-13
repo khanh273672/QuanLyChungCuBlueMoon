@@ -1,11 +1,13 @@
 package com.BlueMoon.backend.controller;
 
+import com.BlueMoon.backend.config.AccountSessionFilter;
 import com.BlueMoon.backend.dto.LoginRequest;
 import com.BlueMoon.backend.dto.RegisterRequest;
 import com.BlueMoon.backend.model.User;
 import com.BlueMoon.backend.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -15,6 +17,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
 import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -69,7 +72,12 @@ public class AuthController {
             user.setStatus("ACTIVE");
         }
 
-        userRepository.save(user);
+        try {
+            userRepository.saveAndFlush(user);
+        } catch (DataIntegrityViolationException error) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of("message", "Tên đăng nhập, email hoặc số điện thoại đã được sử dụng."));
+        }
 
         return ResponseEntity.status(HttpStatus.CREATED).body(Map.of(
                 "message", "Đăng ký tài khoản thành công!"
@@ -105,6 +113,7 @@ public class AuthController {
 
         var authentication = UsernamePasswordAuthenticationToken.authenticated(user.getUsername(), null,
                 List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole())));
+        authentication.setDetails(AccountSessionFilter.credentialFingerprint(user.getPassword()));
         sessionAuthentication.onAuthentication(authentication, request, response);
         var context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(authentication);
@@ -123,8 +132,9 @@ public class AuthController {
 
     // Hỗ trợ chuyển tài khoản từ PENDING sang ACTIVE khi cần test nhanh
     @PatchMapping("/activate/{username}")
+    @Transactional
     public ResponseEntity<?> activateUser(@PathVariable String username) {
-        Optional<User> userOpt = userRepository.findByUsername(username);
+        Optional<User> userOpt = userRepository.findByUsernameForUpdate(username);
         if (userOpt.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("message", "Không tìm thấy tài khoản."));
