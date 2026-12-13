@@ -103,17 +103,21 @@ public class PaymentService {
 
     @Transactional
     public PaymentResponse confirmPayment(Long paymentId) {
-        Payment payment = paymentRepository.findById(paymentId)
+        Payment payment = paymentRepository.findByIdForUpdate(paymentId)
                 .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy lần nộp tiền"));
 
-        if (!"CONFIRMED".equalsIgnoreCase(payment.getStatus())) {
-            payment.setStatus("CONFIRMED");
-            if (payment.getPaidAt() == null) {
-                payment.setPaidAt(LocalDateTime.now());
-            }
-            payment = paymentRepository.save(payment);
+        if ("CONFIRMED".equalsIgnoreCase(payment.getStatus())) {
+            return toResponse(payment);
         }
-        return toResponse(payment);
+        if (!"PENDING".equalsIgnoreCase(payment.getStatus())) {
+            throw new IllegalArgumentException("Chỉ có thể xác nhận khoản thu đang chờ xác nhận.");
+        }
+
+        payment.setStatus("CONFIRMED");
+        if (payment.getPaidAt() == null) {
+            payment.setPaidAt(LocalDateTime.now());
+        }
+        return toResponse(paymentRepository.save(payment));
     }
 
     private PaymentResponse toResponse(Payment payment) {
