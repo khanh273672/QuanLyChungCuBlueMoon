@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import Login from "./login.jsx";
+import { requestWithCsrf } from "./session.js";
 import "./app.css";
 
 const normalizePath = (p) => {
@@ -97,7 +98,7 @@ function App() {
 
     setLoading(true);
     try {
-      const res = await fetch(API_URL, {
+      const res = await requestWithCsrf(API_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",

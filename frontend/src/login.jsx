@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { logout, requestWithCsrf } from "./session.js";
 import "./app.css";
 
 function Login({ onNavigate }) {
@@ -9,8 +10,21 @@ function Login({ onNavigate }) {
 
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
-  const [success, setSuccess] = useState(false);
+  const [signedIn, setSignedIn] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  const handleLogout = async () => {
+    setMessage("");
+    setLoading(true);
+    try {
+      await logout();
+      setSignedIn(false);
+    } catch {
+      setMessage("Không thể đăng xuất. Vui lòng thử lại.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const goTo = (path) => {
     window.history.pushState({}, "", path);
@@ -27,7 +41,6 @@ function Login({ onNavigate }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setMessage("");
-    setSuccess(false);
 
     if (!form.username.trim() || !form.password) {
       setMessage("Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu.");
@@ -38,7 +51,7 @@ function Login({ onNavigate }) {
     setLoading(true);
 
     try {
-      const res = await fetch(API_URL, {
+      const res = await requestWithCsrf(API_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -59,24 +72,18 @@ function Login({ onNavigate }) {
             : data.message ||
               data.error ||
               `Đăng nhập thất bại (mã ${res.status}).`;
-        setSuccess(false);
         setMessage(errMsg);
         return;
       }
 
-      // Lưu thông tin phiên đăng nhập cơ bản cho các trang quản trị (Payment / Thống kê)
-      if (typeof data === "object" && data !== null) {
-        localStorage.setItem("bluemoon_user", JSON.stringify(data));
+      if (data?.role === "ADMIN") {
+        window.location.replace("/admin/contribution-reports");
+        return;
       }
 
-      setSuccess(true);
-      setMessage(
-        typeof data === "object" && data?.message
-          ? data.message
-          : "Đăng nhập thành công!"
-      );
+      setForm({ username: "", password: "" });
+      setSignedIn(true);
     } catch (err) {
-      setSuccess(false);
       setMessage(
         "Không thể kết nối tới Backend (kiểm tra server :8080, CORS hoặc mạng)."
       );
@@ -112,11 +119,21 @@ function Login({ onNavigate }) {
             <p>Nhập thông tin tài khoản để truy cập hệ thống.</p>
           </div>
 
-          <form onSubmit={handleSubmit}>
+          {signedIn && (
+            <div>
+              <div className="message success" role="status">Đăng nhập thành công!</div>
+              {message && <div className="message error" role="alert">{message}</div>}
+              <button type="button" className="submit-btn" disabled={loading} onClick={handleLogout}>
+                ĐĂNG XUẤT
+              </button>
+            </div>
+          )}
+          <form onSubmit={handleSubmit} hidden={signedIn}>
             <div className="input-group">
               <label>Tên đăng nhập</label>
               <input
                 name="username"
+                autoComplete="username"
                 value={form.username}
                 onChange={handleChange}
                 placeholder="Nhập tên đăng nhập"
@@ -129,6 +146,7 @@ function Login({ onNavigate }) {
                 <input
                   type={showPassword ? "text" : "password"}
                   name="password"
+                  autoComplete="current-password"
                   value={form.password}
                   onChange={handleChange}
                   placeholder="Nhập mật khẩu"
@@ -143,7 +161,7 @@ function Login({ onNavigate }) {
             </div>
 
             {message && (
-              <div className={success ? "message success" : "message error"}>
+              <div className="message error" role="alert">
                 {message}
               </div>
             )}

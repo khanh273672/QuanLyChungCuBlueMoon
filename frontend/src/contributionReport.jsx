@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
+import { logout } from './session.js';
 import styles from './report.module.css';
 
 const endpoint = '/api/admin/contribution-reports';
 
-async function getReport(path, authorization, { signal, params } = {}) {
+async function getReport(path, { signal, params } = {}) {
   const response = await fetch(path + (params ? '?' + new URLSearchParams(params) : ''), {
-    headers: { Authorization: authorization },
-    credentials: 'omit',
+    credentials: 'same-origin',
     cache: 'no-store',
     signal,
   });
@@ -93,7 +93,7 @@ function ReportTable({ report }) {
   );
 }
 
-function ContributionReport({ authorization }) {
+function ContributionReport() {
   const [campaigns, setCampaigns] = useState(null);
   const [campaignId, setCampaignId] = useState('');
   const [from, setFrom] = useState('');
@@ -107,8 +107,10 @@ function ContributionReport({ authorization }) {
   function showError(err) {
     if (err.name === 'AbortError') return;
     const status = err.status;
-    if (status === 401 || status === 403) {
-      setError('Cần đăng nhập bằng tài khoản Ban quản trị để xem báo cáo.');
+    if (status === 401) {
+      window.location.replace('/login');
+    } else if (status === 403) {
+      setError('Tài khoản này không có quyền xem báo cáo.');
     } else if (status === 400) {
       setError('Vui lòng kiểm tra lại khoảng ngày thực thu.');
     } else {
@@ -121,7 +123,7 @@ function ContributionReport({ authorization }) {
     setError('');
     setReport(null);
     setCampaigns(null);
-    getReport(endpoint + '/campaigns', authorization, { signal: request.signal })
+    getReport(endpoint + '/campaigns', { signal: request.signal })
       .then(data => {
         if (request.signal.aborted) return;
         setCampaigns(data);
@@ -130,7 +132,7 @@ function ContributionReport({ authorization }) {
       })
       .catch(showError);
     return () => request.abort();
-  }, [authorization, refresh]);
+  }, [refresh]);
 
   useEffect(() => {
     setReport(null);
@@ -140,11 +142,11 @@ function ContributionReport({ authorization }) {
     const params = new URLSearchParams();
     if (from) params.set('from', from);
     if (to) params.set('to', to);
-    getReport(endpoint + '/' + campaign.id, authorization, { signal: request.signal, params }).then(data => {
+    getReport(endpoint + '/' + campaign.id, { signal: request.signal, params }).then(data => {
       if (!request.signal.aborted) setReport(data);
     }).catch(showError);
     return () => request.abort();
-  }, [authorization, campaign, from, to, invalidDates]);
+  }, [campaign, from, to, invalidDates]);
 
   function selectCampaign(event) {
     setCampaignId(event.target.value);
@@ -209,28 +211,17 @@ function ContributionReport({ authorization }) {
 
 
 export default function ContributionPage() {
-  const [authorization, setAuthorization] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  async function signIn(event) {
-    event.preventDefault();
-    const form = event.currentTarget;
-    const data = new FormData(form);
-    const username = data.get('username').trim();
-    const bytes = new TextEncoder().encode(username + ':' + data.get('password'));
-    const basic = 'Basic ' + btoa(Array.from(bytes, byte => String.fromCharCode(byte)).join(''));
+  async function signOut() {
     setBusy(true);
     setError('');
     try {
-      await getReport(endpoint + '/campaigns', basic);
-      setAuthorization(basic);
-    } catch (requestError) {
-      setError(requestError.status === 401 || requestError.status === 403
-        ? 'Thông tin đăng nhập không hợp lệ hoặc tài khoản chưa có quyền quản trị.'
-        : 'Không kết nối được dữ liệu báo cáo. Vui lòng thử lại.');
-    } finally {
-      form.reset();
+      await logout();
+      window.location.replace('/login');
+    } catch {
+      setError('Không thể đăng xuất. Vui lòng thử lại.');
       setBusy(false);
     }
   }
@@ -242,21 +233,10 @@ export default function ContributionPage() {
           <a href="/">BlueMoon</a>
           <h1>Thống kê đóng góp</h1>
         </div>
-        {authorization && <button type="button" onClick={() => setAuthorization('')}>Đăng xuất</button>}
+        <button type="button" onClick={signOut} disabled={busy}>Đăng xuất</button>
       </header>
-      {authorization ? <ContributionReport authorization={authorization} /> : (
-        <form className={styles.signIn} onSubmit={signIn}>
-          <h2>Đăng nhập quản trị</h2>
-          <label>Tên đăng nhập
-            <input name="username" autoComplete="username" maxLength={64} required />
-          </label>
-          <label>Mật khẩu
-            <input name="password" type="password" autoComplete="current-password" maxLength={255} required />
-          </label>
-          {error && <p role="alert">{error}</p>}
-          <button type="submit" disabled={busy}>{busy ? 'Đang kiểm tra…' : 'Xem báo cáo'}</button>
-        </form>
-      )}
+      {error && <p className={styles.message} role="alert">{error}</p>}
+      <ContributionReport />
     </main>
   );
 }

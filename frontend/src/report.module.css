@@ -39,7 +39,7 @@
   font-size: 14px;
 }
 
-.filters input, .filters select, .search, .filters button, .signIn input, .signIn button, .header button {
+.filters input, .filters select, .search, .filters button, .header button {
   border: 1px solid var(--line);
   background: var(--paper);
   border-radius: 11px;
@@ -176,8 +176,4 @@
 .header a { color: var(--accent); font-weight: 700; }
 .header h1 { color: var(--ink); font-size: clamp(24px, 5vw, 40px); letter-spacing: -.02em; line-height: 1.15; margin: 5px 0 0; }
 .header button { width: auto; white-space: nowrap; cursor: pointer; }
-.signIn { background: var(--paper); border-radius: 18px; padding: 24px; width: min(100%, 420px); display: grid; gap: 16px; }
-.signIn h2, .tableHeading h2 { color: var(--ink); margin: 0; }
-.signIn label { display: grid; gap: 5px; font-size: 14px; font-weight: 600; }
-.signIn button { background: #4931d7; color: white; font-weight: 700; cursor: pointer; }
-.signIn p { color: #a82532; }
+.tableHeading h2 { color: var(--ink); margin: 0; }

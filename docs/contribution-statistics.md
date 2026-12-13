@@ -1,6 +1,6 @@
 # Chạy phần thống kê đóng góp
 
-Trang quản trị ở `/admin/contribution-reports`. Trang đăng ký ở `/`.
+Trang quản trị ở `/admin/contribution-reports`. Trang đăng nhập ở `/login` và trang đăng ký ở `/register`.
 
 ## MySQL
 
@@ -24,10 +24,16 @@ SPRING_DATASOURCE_PASSWORD=<mật khẩu MySQL>
 SPRING_JPA_HIBERNATE_DDL_AUTO=validate
 ```
 
-Trong `backend`, dùng `mvn spring-boot:run` hoặc Maven Wrapper. Trong `frontend`, chạy `npm install` và `npm run dev`. Vite chuyển tiếp `/api` đến backend ở cổng 8080. Khi triển khai frontend đã build, cấu hình cùng nguồn cho `/api` và phục vụ `index.html` cho đường dẫn trang React. Dùng HTTPS khi truy cập ngoài máy phát triển vì báo cáo dùng HTTP Basic với tài khoản quản trị.
+Trong `backend`, dùng `mvn spring-boot:run` hoặc Maven Wrapper. Trong `frontend`, chạy `npm install` và `npm run dev`. Vite chuyển tiếp `/api` đến backend ở cổng 8080. Khi triển khai frontend đã build, cấu hình cùng nguồn cho `/api` và phục vụ `index.html` cho đường dẫn trang React. Dùng HTTPS và đặt `SERVER_SERVLET_SESSION_COOKIE_SECURE=true` khi triển khai.
+
+## Phiên đăng nhập
+
+Đăng nhập một lần ở `/login`. Backend giữ phiên, trình duyệt gửi cookie `JSESSIONID` với các yêu cầu cùng nguồn. Báo cáo, API thu phí và kích hoạt tài khoản yêu cầu quyền `ADMIN`.
+
+Khi gọi API trực tiếp, lấy `headerName` và `token` từ `GET /api/auth/csrf`, rồi gửi token trong header tương ứng khi đăng ký, đăng nhập, đăng xuất hoặc gửi yêu cầu thay đổi dữ liệu. Giữ cookie giữa các lần gọi và lấy token mới sau đăng nhập. `POST /api/auth/logout` kết thúc phiên.
 
 ## Kiểm tra kết quả
 
-Mở `/admin/contribution-reports` từ trang đăng ký và đăng nhập quản trị. Đợt “Quỹ vì người nghèo tháng 12” cho kết quả **350.000 đồng, 2 căn, 3 lần đóng**. Lọc riêng ngày 04/12/2026 cho kết quả **50.000 đồng, 1 căn, 1 lần đóng**. Khoản chờ xác nhận và khoản hủy được loại khỏi báo cáo.
+Đăng nhập bằng tài khoản quản trị để mở `/admin/contribution-reports`. Đợt “Quỹ vì người nghèo tháng 12” cho kết quả **350.000 đồng, 2 căn, 3 lần đóng**. Lọc riêng ngày 04/12/2026 cho kết quả **50.000 đồng, 1 căn, 1 lần đóng**. Khoản chờ xác nhận và khoản hủy được loại khỏi báo cáo.
 
 Phần tạo khoản thu ghi `fee_campaigns` và `apartment_charges`. Phần thu phí ghi `payments`, dùng `CONFIRMED` và `paid_at` khi thu thành công. Các thay đổi này xuất hiện sau khi làm mới báo cáo.
