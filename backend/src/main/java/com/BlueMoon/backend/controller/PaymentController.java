@@ -1,6 +1,7 @@
 package com.BlueMoon.backend.controller;
 
 import com.BlueMoon.backend.dto.CreatePaymentRequest;
+import com.BlueMoon.backend.dto.PaymentListItem;
 import com.BlueMoon.backend.dto.PaymentResponse;
 import com.BlueMoon.backend.service.PaymentService;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.security.Principal;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -20,6 +22,11 @@ public class PaymentController {
 
     public PaymentController(PaymentService paymentService) {
         this.paymentService = paymentService;
+    }
+
+    @GetMapping
+    public List<PaymentListItem> list(@RequestParam Long campaignId) {
+        return paymentService.findForCampaign(campaignId);
     }
 
     @PostMapping

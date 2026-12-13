@@ -39,7 +39,7 @@
   font-size: 14px;
 }
 
-.filters input, .filters select, .search, .filters button, .header button {
+.filters input, .filters select, .search, .filters button {
   border: 1px solid var(--line);
   background: var(--paper);
   border-radius: 11px;
@@ -172,8 +172,4 @@
   .share { justify-content: flex-end; }
 }
 
-.header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 24px; }
-.header a { color: var(--accent); font-weight: 700; }
-.header h1 { color: var(--ink); font-size: clamp(24px, 5vw, 40px); letter-spacing: -.02em; line-height: 1.15; margin: 5px 0 0; }
-.header button { width: auto; white-space: nowrap; cursor: pointer; }
 .tableHeading h2 { color: var(--ink); margin: 0; }

@@ -3,11 +3,17 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './app.jsx'
 import ContributionPage from './contributionReport.jsx'
+import CampaignPage from './campaigns.jsx'
+import { campaignPage, reportPage } from './adminRoutes.js'
 
-const isContributionReport = /^\/admin\/contribution-reports\/?$/.test(window.location.pathname)
+const path = window.location.pathname.replace(/\/$/, '')
+const Page = {
+  [campaignPage]: CampaignPage,
+  [reportPage]: ContributionPage,
+}[path] ?? App
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    {isContributionReport ? <ContributionPage /> : <App />}
+    <Page />
   </StrictMode>,
 )

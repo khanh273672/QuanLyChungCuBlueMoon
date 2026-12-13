@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { logout, requestWithCsrf } from "./session.js";
+import { campaignPage, reportPage } from "./adminRoutes.js";
 import "./app.css";
 
 function Login({ onNavigate }) {
@@ -77,7 +78,8 @@ function Login({ onNavigate }) {
       }
 
       if (data?.role === "ADMIN") {
-        window.location.replace("/admin/contribution-reports");
+        const next = new URLSearchParams(window.location.search).get("next");
+        window.location.replace(next === reportPage ? reportPage : campaignPage);
         return;
       }
 

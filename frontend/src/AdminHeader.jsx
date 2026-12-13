@@ -1,0 +1,36 @@
+import { useState } from 'react';
+import { campaignPage, reportPage } from './adminRoutes.js';
+import { logout } from './session.js';
+import styles from './campaigns.module.css';
+
+export default function AdminHeader({ title, current }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function signOut() {
+    setBusy(true);
+    setError('');
+    try {
+      await logout();
+      window.location.replace('/login');
+    } catch {
+      setError('Không thể đăng xuất. Vui lòng thử lại.');
+      setBusy(false);
+    }
+  }
+
+  return (
+    <header className={styles.header}>
+      <div className={styles.headerBar}>
+        <a className={styles.brand} href={campaignPage}>BlueMoon</a>
+        <nav className={styles.nav} aria-label="Quản trị chung cư">
+          <a href={campaignPage} aria-current={current === campaignPage ? 'page' : undefined}>Đợt thu và thu phí</a>
+          <a href={reportPage} aria-current={current === reportPage ? 'page' : undefined}>Thống kê</a>
+        </nav>
+        <button className={styles.secondary} type="button" onClick={signOut} disabled={busy}>Đăng xuất</button>
+      </div>
+      <h1>{title}</h1>
+      {error && <p className={styles.alert} role="alert">{error}</p>}
+    </header>
+  );
+}
