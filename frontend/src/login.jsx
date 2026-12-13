@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { requestWithCsrf } from "./session.js";
-import { campaignPage, feeTypePage, mandatoryFeePage, reportPage, residentFeesPage, residentLinksPage } from "./adminRoutes.js";
+import { apartmentsPage, campaignPage, feeTypePage, mandatoryFeePage, reportPage, residentFeesPage, residentLinksPage, residentsPage } from "./adminRoutes.js";
 import "./app.css";
 
 function Login({ onNavigate }) {
@@ -65,7 +65,8 @@ function Login({ onNavigate }) {
 
       if (data?.role === "ADMIN") {
         const next = new URLSearchParams(window.location.search).get("next");
-        window.location.replace([feeTypePage, mandatoryFeePage, reportPage, residentLinksPage].includes(next) ? next : campaignPage);
+        const adminPages = [feeTypePage, mandatoryFeePage, reportPage, residentLinksPage, apartmentsPage, residentsPage];
+        window.location.replace(adminPages.includes(next) ? next : campaignPage);
         return;
       }
       if (data?.role === "RESIDENT") {
