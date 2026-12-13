@@ -12,11 +12,12 @@ import java.util.Optional;
 
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Optional<Payment> findByReceiptNo(String receiptNo);
+    Optional<Payment> findByTransactionRef(String transactionRef);
     List<Payment> findByChargeId(Long chargeId);
 
     @Query("""
             select payment from Payment payment
-            join fetch payment.charge charge join fetch charge.apartment
+            join fetch payment.charge charge join fetch charge.apartment join fetch payment.recordedBy
             where charge.campaign.id = :campaignId order by payment.id desc
             """)
     List<Payment> findForCampaign(@Param("campaignId") Long campaignId);

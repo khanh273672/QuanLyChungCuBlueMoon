@@ -140,6 +140,7 @@ function PaymentForm({ campaign, apartments, onRecord, busy, notice }) {
 }
 
 function PaymentTable({ campaign, rows, onConfirm, busy, notice }) {
+  const [reviewId, setReviewId] = useState(null);
   return (
     <section className={styles.card} aria-labelledby="recorded-payments">
       <div className={styles.cardHeading}>
@@ -166,15 +167,30 @@ function PaymentTable({ campaign, rows, onConfirm, busy, notice }) {
               <tbody>
                 {rows.map(row => (
                   <tr key={row.id}>
-                    <th scope="row">{row.receiptNo}</th>
+                    <th scope="row" className={styles.receipt}>
+                      {row.receiptNo}
+                      {row.residentSubmitted && <span className={styles.category}>Cư dân gửi · Mã GD {row.transactionRef}</span>}
+                    </th>
                     <td>{row.apartmentCode}</td>
                     <td className={styles.money}>{money.format(BigInt(row.amount))}</td>
                     <td>{row.method === 'TRANSFER' ? 'Chuyển khoản' : 'Tiền mặt'}</td>
                     <td><span className={styles.badge} data-status={row.status}>{paymentStatus[row.status]}</span></td>
                     <td>
                       {row.status === 'PENDING' && campaign.status !== 'DRAFT' && (
-                        <button className={styles.secondary} type="button" disabled={busy}
-                          onClick={() => onConfirm(row)}>Xác nhận</button>
+                        row.id === reviewId ? (
+                          <div className={styles.paymentReview}>
+                            <span className={styles.hint}>Đối chiếu mã giao dịch và số tiền.</span>
+                            <button className={styles.primary} type="button" disabled={busy}
+                              onClick={() => onConfirm(row)}>Đã đối chiếu, xác nhận</button>
+                            <button className={styles.secondary} type="button" disabled={busy}
+                              onClick={() => setReviewId(null)}>Quay lại</button>
+                          </div>
+                        ) : (
+                          <button className={styles.secondary} type="button" disabled={busy}
+                            onClick={() => row.residentSubmitted ? setReviewId(row.id) : onConfirm(row)}>
+                            {row.residentSubmitted ? 'Đối chiếu' : 'Xác nhận'}
+                          </button>
+                        )
                       )}
                     </td>
                   </tr>

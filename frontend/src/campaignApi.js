@@ -15,7 +15,7 @@ export async function campaignRequest(path, { method = 'GET', body, signal } = {
     window.location.replace(loginFor(window.location.pathname.replace(/\/$/, '')));
   }
   if (response.status === 403) {
-    throw new Error(method === 'GET' ? 'Tài khoản này không có quyền quản trị.' : 'Yêu cầu bị từ chối. Vui lòng thử lại.');
+    throw new Error(method === 'GET' ? 'Tài khoản này không có quyền truy cập trang.' : 'Yêu cầu bị từ chối. Vui lòng thử lại.');
   }
   const problem = await response.json().catch(() => null);
   throw new Error(problem?.message || problem?.detail || `Không thực hiện được yêu cầu (mã ${response.status}).`);

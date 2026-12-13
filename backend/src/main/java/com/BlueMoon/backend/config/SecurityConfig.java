@@ -67,6 +67,7 @@ public class SecurityConfig {
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/auth/csrf").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers("/api/resident/**").hasRole("RESIDENT")
                         .requestMatchers("/api/admin/**", "/api/payments", "/api/payments/**",
                                 "/api/fee-types", "/api/fee-types/**", "/api/fee-campaigns",
                                 "/api/fee-campaigns/**", "/api/auth/activate/**")

@@ -101,18 +101,21 @@ public class PaymentService {
                     return apartmentChargeRepository.save(newCharge);
                 });
 
+        return toResponse(savePendingPayment(charge, recorder, request.getReceiptNo().trim(), request.getAmount(),
+                request.getMethod().trim(), normalizeTransactionRef(request.getTransactionRef())));
+    }
+
+    Payment savePendingPayment(ApartmentCharge charge, User recorder, String receipt, BigDecimal amount,
+                               String method, String transactionRef) {
         Payment payment = new Payment();
         payment.setCharge(charge);
         payment.setRecordedBy(recorder);
-        payment.setReceiptNo(request.getReceiptNo().trim());
-        payment.setAmount(request.getAmount());
-        payment.setPaidAt(null);
-        payment.setMethod(request.getMethod().trim());
+        payment.setReceiptNo(receipt);
+        payment.setAmount(amount);
+        payment.setMethod(method);
         payment.setStatus("PENDING");
-        payment.setTransactionRef(normalizeTransactionRef(request.getTransactionRef()));
-
-        Payment saved = paymentRepository.save(payment);
-        return toResponse(saved);
+        payment.setTransactionRef(transactionRef);
+        return paymentRepository.save(payment);
     }
 
     @Transactional(readOnly = true)

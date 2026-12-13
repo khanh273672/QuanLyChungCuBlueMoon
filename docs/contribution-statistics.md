@@ -59,3 +59,9 @@ Trong mục **Loại phí**, có thể thêm hoặc sửa tên, nhóm, cách tí
 Đợt mẫu “Quỹ vì người nghèo tháng 12” ban đầu có **350.000 đồng, 2 căn, 3 lần đóng**. Lọc riêng ngày 04/12/2026 cho kết quả **50.000 đồng, 1 căn, 1 lần đóng**. Khoản chờ xác nhận và khoản hủy được loại khỏi báo cáo.
 
 Phần tạo khoản thu ghi `fee_campaigns` và `apartment_charges`. Phần thu phí ghi `payments`, dùng `CONFIRMED` và `paid_at` khi thu thành công. Các thay đổi này xuất hiện sau khi làm mới báo cáo.
+
+## Cư dân gửi khoản nộp
+
+Cư dân đăng ký và báo tên đăng nhập cho Ban quản trị. Ban quản trị dùng trang **Liên kết cư dân** để gắn tài khoản với hồ sơ có sẵn. Sau khi đăng nhập, cư dân vào `/resident/fees` và xem các khoản phí bắt buộc đã phân bổ cho căn hộ của mình.
+
+Sau khi chuyển khoản theo thông tin Ban quản trị cung cấp, cư dân nhập số tiền và mã giao dịch. Trong **Đợt thu và thu phí**, Ban quản trị chọn đợt tương ứng, đối chiếu mã giao dịch với khoản chuyển tiền và xác nhận biên nhận. Khoản đang chờ được hiển thị riêng. Báo cáo chỉ cộng khoản đã xác nhận.
