@@ -1,6 +1,8 @@
 # Chạy phần thống kê đóng góp
 
-Trang đăng nhập ở `/login` và trang đăng ký ở `/register`. Sau khi đăng nhập bằng tài khoản quản trị, trang **Đợt thu và thu phí** mở tại `/admin/fee-campaigns`. Trang **Thống kê** nằm ở `/admin/contribution-reports`.
+Trang đăng nhập ở `/login` và trang đăng ký ở `/register`. Sau khi đăng nhập bằng tài khoản quản trị, trang **Đợt thu và thu phí** mở tại `/admin/fee-campaigns`. Trang **Thống kê đóng góp** nằm ở `/admin/contribution-reports`.
+
+Mục **Thống kê phí bắt buộc** ở `/admin/mandatory-fee-reports` hiển thị tổng phải thu, số đã xác nhận và số còn phải thu theo đợt và theo căn. Tiền đóng vượt của một căn không bù khoản còn thiếu của căn khác. Có thể mở trực tiếp báo cáo từ **Xem thống kê đợt này** trong màn hình thu phí.
 
 ## MySQL
 

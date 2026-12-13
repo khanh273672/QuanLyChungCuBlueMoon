@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import AdminHeader from './AdminHeader.jsx';
 import Feedback from './Feedback.jsx';
-import { campaignPage, reportPage } from './adminRoutes.js';
+import { campaignPage, mandatoryFeePage, reportPage } from './adminRoutes.js';
 import { campaignRequest } from './campaignApi.js';
 import styles from './campaigns.module.css';
 import layout from './report.module.css';
@@ -144,8 +144,9 @@ function PaymentTable({ campaign, rows, onConfirm, busy, notice }) {
     <section className={styles.card} aria-labelledby="recorded-payments">
       <div className={styles.cardHeading}>
         <h2 id="recorded-payments">Các khoản đã ghi nhận</h2>
-        {campaign && !campaign.mandatory && (
-          <a className={styles.textLink} href={reportPage + '?' + new URLSearchParams({ campaignId: campaign.id })}>
+        {campaign && (
+          <a className={styles.textLink}
+            href={(campaign.mandatory ? mandatoryFeePage : reportPage) + '?' + new URLSearchParams({ campaignId: campaign.id })}>
             Xem thống kê đợt này
           </a>
         )}

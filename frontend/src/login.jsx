@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { logout, requestWithCsrf } from "./session.js";
-import { campaignPage, feeTypePage, reportPage } from "./adminRoutes.js";
+import { campaignPage, feeTypePage, mandatoryFeePage, reportPage } from "./adminRoutes.js";
 import "./app.css";
 
 function Login({ onNavigate }) {
@@ -79,7 +79,7 @@ function Login({ onNavigate }) {
 
       if (data?.role === "ADMIN") {
         const next = new URLSearchParams(window.location.search).get("next");
-        window.location.replace([feeTypePage, reportPage].includes(next) ? next : campaignPage);
+        window.location.replace([feeTypePage, mandatoryFeePage, reportPage].includes(next) ? next : campaignPage);
         return;
       }
 
