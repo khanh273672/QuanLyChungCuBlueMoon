@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { accountPage, apartmentsPage, campaignPage, feeTypePage, mandatoryFeePage, reportPage, residentLinksPage, residentsPage } from './adminRoutes.js';
+import { accountPage, apartmentsPage, campaignPage, feeTypePage, mandatoryFeePage, reportPage, residenceChangesPage, residentLinksPage, residentsPage } from './adminRoutes.js';
 import { logout } from './session.js';
 import styles from './campaigns.module.css';
 
@@ -28,6 +28,7 @@ export default function AdminHeader({ title, current }) {
           <a href={feeTypePage} aria-current={current === feeTypePage ? 'page' : undefined}>Loại phí</a>
           <a href={apartmentsPage} aria-current={current === apartmentsPage ? 'page' : undefined}>Căn hộ</a>
           <a href={residentsPage} aria-current={current === residentsPage ? 'page' : undefined}>Cư dân</a>
+          <a href={residenceChangesPage} aria-current={current === residenceChangesPage ? 'page' : undefined}>Lịch sử cư trú</a>
           <a href={residentLinksPage} aria-current={current === residentLinksPage ? 'page' : undefined}>Liên kết cư dân</a>
           <a href={reportPage} aria-current={current === reportPage ? 'page' : undefined}>Thống kê đóng góp</a>
           <a href={mandatoryFeePage} aria-current={current === mandatoryFeePage ? 'page' : undefined}>Thống kê phí bắt buộc</a>

@@ -46,6 +46,19 @@ public class ApartmentController {
         return save(apartment, request);
     }
 
+    @DeleteMapping("/{id}")
+    public Map<String, String> delete(@PathVariable long id) {
+        try {
+            if (apartments.deleteRecord(id) == 0) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy căn hộ");
+            }
+        } catch (DataIntegrityViolationException error) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Căn hộ còn liên kết với hồ sơ cư dân, xe hoặc khoản phải thu.", error);
+        }
+        return Map.of("message", "Đã xóa căn hộ");
+    }
+
     private ApartmentItem save(Apartment apartment, ApartmentRequest request) {
         apartment.setApartmentCode(request.apartmentCode().strip());
         apartment.setFloor(request.floor());

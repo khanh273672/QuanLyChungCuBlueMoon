@@ -51,6 +51,10 @@
   font-size: 14px;
 }
 .cardHeading .formActions { align-items: center; }
+.historyFilters { max-width: 740px; margin-bottom: 16px; }
+.historyTable { min-width: 0; }
+.historyTable table { min-width: 900px; }
+.historyTable td:nth-child(6) { min-width: 200px; overflow-wrap: anywhere; }
 .receipt { overflow-wrap: anywhere; }
 .paymentReview > button { display: block; margin-top: 5px; }
 .cardHeading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 18px; flex-wrap: wrap; }
@@ -76,7 +80,7 @@
 .form textarea { height: auto; min-height: 74px; resize: vertical; padding-block: 7px; }
 .formActions { display: flex; gap: 8px; flex-wrap: wrap; }
 
-.primary, .secondary {
+.primary, .secondary, .danger {
   cursor: pointer;
   border: 1px solid transparent;
   border-radius: 8px;
@@ -92,7 +96,9 @@
 .primary:not(:disabled):hover { background: #3b25bd; }
 .secondary { background: var(--paper); border-color: #d7dfef; color: var(--ink); white-space: nowrap; }
 .secondary:not(:disabled):hover { background: #f0edff; }
-.primary:disabled, .secondary:disabled { opacity: .55; cursor: default; }
+.danger { background: #a92130; color: white; }
+.danger:not(:disabled):hover { background: #891927; }
+.primary:disabled, .secondary:disabled, .danger:disabled { opacity: .55; cursor: default; }
 
 .campaignInfo { display: flex; align-items: center; gap: 7px 12px; flex-wrap: wrap; margin: 10px 0 17px; }
 .campaignInfo > span:first-child, .muted { color: var(--muted); font-size: 14px; }
