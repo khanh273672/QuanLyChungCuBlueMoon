@@ -7,7 +7,7 @@
 | Phần | Chức năng |
 | --- | --- |
 | Tài khoản | Đăng ký cư dân, đăng nhập, đăng xuất, sửa thông tin cá nhân và đổi mật khẩu. |
-| Căn hộ và cư dân | Thêm, sửa, tìm kiếm hồ sơ. Ban quản trị gắn và sửa liên kết giữa tài khoản và hồ sơ cư dân. |
+| Căn hộ và cư dân | Thêm, sửa, tìm kiếm hồ sơ. Xóa căn hộ chưa có dữ liệu liên kết. Gắn và sửa liên kết tài khoản cư dân. Thêm, sửa và lọc lịch sử tạm trú, tạm vắng, chuyển đến và chuyển đi. |
 | Loại phí và đợt thu | Thêm, sửa loại phí. Tạo đợt thu, phân bổ theo căn hoặc diện tích, sửa thông tin và đóng đợt. |
 | Thu phí | Ban quản trị ghi nhận lần nộp và hủy khoản ghi nhầm. Cư dân gửi số tiền và mã giao dịch cho phí bắt buộc. Ban quản trị xác nhận hoặc từ chối khoản cư dân gửi. |
 | Thống kê | Báo cáo đóng góp tự nguyện theo đợt, khoảng ngày và căn hộ. Báo cáo phí bắt buộc theo đợt và căn hộ với số phải thu, đã thu và còn phải thu. |

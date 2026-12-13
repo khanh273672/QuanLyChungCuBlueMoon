@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import AdminHeader from './AdminHeader.jsx';
 import Feedback from './Feedback.jsx';
-import { apartmentsPage, residentLinksPage, residentsPage } from './adminRoutes.js';
+import { apartmentsPage, residenceChangesPage, residentLinksPage, residentsPage } from './adminRoutes.js';
 import { campaignRequest } from './campaignApi.js';
 import styles from './campaigns.module.css';
 import layout from './report.module.css';
@@ -64,7 +64,7 @@ function ResidentFields({ record, apartments }) {
   );
 }
 
-function DirectoryTable({ rows, columns, onEdit, busy }) {
+export function DirectoryTable({ rows, columns, onEdit, onDelete, historyLink, busy }) {
   if (!rows.length) return <p className={styles.muted}>Không tìm thấy hồ sơ phù hợp.</p>;
   return (
     <div className={styles.tableWrap}>
@@ -79,8 +79,16 @@ function DirectoryTable({ rows, columns, onEdit, busy }) {
               {columns.map(([label, value], index) => index === 0
                 ? <th key={label} scope="row">{value(row)}</th>
                 : <td key={label}>{value(row)}</td>)}
-              <td><button type="button" disabled={busy} className={styles.secondary}
-                aria-label={`Sửa ${columns[0][1](row)}`} onClick={() => onEdit(row)}>Sửa</button></td>
+              <td>
+                <div className={styles.formActions}>
+                  <button type="button" disabled={busy} className={styles.secondary}
+                    aria-label={`Sửa ${columns[0][1](row)}`} onClick={() => onEdit(row)}>Sửa</button>
+                  {onDelete && <button type="button" disabled={busy} className={styles.secondary}
+                    aria-label={`Xóa ${row.apartmentCode}`} onClick={() => onDelete(row)}>Xóa</button>}
+                  {historyLink && <a className={styles.textLink} href={historyLink(row)}
+                    aria-label={`Lịch sử cư trú của ${row.fullName}`}>Xem lịch sử</a>}
+                </div>
+              </td>
             </tr>
           ))}
         </tbody>
@@ -94,12 +102,14 @@ function DirectoryPage({ page, endpoint, entity, title, searchLabel, searchValue
   const [apartments, setApartments] = useState([]);
   const [query, setQuery] = useState('');
   const [editor, setEditor] = useState(null);
+  const [deletion, setDeletion] = useState(null);
   const [version, setVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [notice, setNotice] = useState(null);
   const [formError, setFormError] = useState(null);
   const editorHeading = useRef(null);
+  const deletionHeading = useRef(null);
   const residentDirectory = page === residentsPage;
 
   useEffect(() => {
@@ -121,12 +131,38 @@ function DirectoryPage({ page, endpoint, entity, title, searchLabel, searchValue
 
   useEffect(() => {
     if (editor) editorHeading.current?.focus();
-  }, [editor]);
+    if (deletion) deletionHeading.current?.focus();
+  }, [editor, deletion]);
 
   function openEditor(record) {
     setEditor(record);
+    setDeletion(null);
     setFormError(null);
     setNotice(null);
+  }
+
+  function openDeletion(record) {
+    setEditor(null);
+    setDeletion(record);
+    setFormError(null);
+    setNotice(null);
+  }
+
+  async function deleteApartment(event) {
+    event.preventDefault();
+    setBusy(true);
+    setFormError(null);
+    try {
+      await campaignRequest(`${endpoint}/${deletion.id}`, { method: 'DELETE' });
+      setEntries(rows => rows.filter(row => row.id !== deletion.id));
+      setNotice({ message: `Đã xóa căn hộ ${deletion.apartmentCode}.` });
+      setDeletion(null);
+      setVersion(current => current + 1);
+    } catch (error) {
+      setFormError({ message: error.message, error: true });
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function save(event) {
@@ -156,6 +192,19 @@ function DirectoryPage({ page, endpoint, entity, title, searchLabel, searchValue
     <main className={layout.page}>
       <AdminHeader title={title} current={page} />
       <div className={styles.workspace}>
+        {deletion && (
+          <section className={`${styles.card} ${styles.narrowCard}`} aria-labelledby="apartment-delete">
+            <h2 id="apartment-delete" ref={deletionHeading} tabIndex={-1}>Xóa căn hộ {deletion.apartmentCode}</h2>
+            <form className={styles.form} onSubmit={deleteApartment}>
+              <p className={styles.muted}>Căn hộ sẽ bị xóa vĩnh viễn. Chỉ xóa được khi căn hộ không còn dữ liệu liên quan.</p>
+              <Feedback notice={formError} />
+              <div className={styles.formActions}>
+                <button className={styles.secondary} type="button" disabled={busy} onClick={() => setDeletion(null)}>Quay lại</button>
+                <button className={styles.danger} type="submit" disabled={busy}>Xác nhận xóa</button>
+              </div>
+            </form>
+          </section>
+        )}
         {editor && (
           <section className={`${styles.card} ${styles.narrowCard}`} aria-labelledby="directory-editor">
             <h2 id="directory-editor" ref={editorHeading} tabIndex={-1}>{editor.id ? `Sửa ${entity}` : `Thêm ${entity}`}</h2>
@@ -186,7 +235,9 @@ function DirectoryPage({ page, endpoint, entity, title, searchLabel, searchValue
             <>
               <input className={styles.directorySearch} type="search" aria-label={searchLabel}
                 placeholder={searchLabel} value={query} onChange={event => setQuery(event.target.value)} />
-              <DirectoryTable rows={visible} columns={columns} onEdit={openEditor} busy={busy} />
+              <DirectoryTable rows={visible} columns={columns} onEdit={openEditor} busy={busy}
+                onDelete={residentDirectory ? undefined : openDeletion}
+                historyLink={residentDirectory ? row => `${residenceChangesPage}?residentId=${row.id}` : undefined} />
             </>
           ) : !loadError && <p className={styles.muted} role="status">Đang tải danh sách…</p>}
         </section>
