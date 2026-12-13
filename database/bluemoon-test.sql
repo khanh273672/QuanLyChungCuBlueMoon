@@ -22,6 +22,7 @@ CREATE TABLE residents (
     gender VARCHAR(32) NOT NULL,
     relationship VARCHAR(64) NOT NULL,
     residence_status ENUM('PERMANENT','TEMPORARY','ABSENT') NOT NULL,
+    CONSTRAINT uq_residents_cccd UNIQUE (cccd),
     FOREIGN KEY (apartment_id) REFERENCES apartments(id)
 ) ENGINE=InnoDB;
 

@@ -36,7 +36,7 @@ erDiagram
         bigint apartment_id FK
         varchar full_name
         date date_of_birth
-        varchar cccd
+        varchar cccd UK
         varchar gender
         varchar relationship
         enum residence_status
