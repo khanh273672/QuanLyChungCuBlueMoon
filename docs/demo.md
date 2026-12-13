@@ -116,3 +116,16 @@ Khi schema đã đủ các thay đổi đến 003, chạy [migration 004](../dat
 ```text
 mysql --host=127.0.0.1 --user=root --password --default-character-set=utf8mb4 --database=TEN_SCHEMA --execute="SOURCE database/migrations/004-monthly-billing.sql"
 ```
+
+Chạy [migration 005](../database/migrations/005-unique-resident-cccd.sql) để mỗi CCCD chỉ thuộc một hồ sơ cư dân. Nếu MySQL báo trùng, dùng truy vấn dưới đây trong schema cần nâng cấp để đối chiếu các hồ sơ với CCCD thực tế trước khi chạy lại.
+
+`sql
+SELECT cccd, COUNT(*) AS so_ho_so
+FROM residents
+GROUP BY cccd
+HAVING COUNT(*) > 1;
+`
+
+`text
+mysql --host=127.0.0.1 --user=root --password --default-character-set=utf8mb4 --database=TEN_SCHEMA --execute="SOURCE database/migrations/005-unique-resident-cccd.sql"
+`

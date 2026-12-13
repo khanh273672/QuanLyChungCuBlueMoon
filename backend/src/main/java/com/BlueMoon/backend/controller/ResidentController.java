@@ -6,6 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PastOrPresent;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -69,6 +70,12 @@ public class ResidentController {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy hồ sơ cư dân hoặc căn hộ được chọn");
         }
         return Map.of("message", "Đã cập nhật hồ sơ cư dân");
+    }
+
+    @ExceptionHandler(DuplicateKeyException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public Map<String, String> duplicateCccd() {
+        return Map.of("message", "Số CCCD đã được sử dụng cho hồ sơ cư dân khác.");
     }
 
     @ExceptionHandler(ResponseStatusException.class)
