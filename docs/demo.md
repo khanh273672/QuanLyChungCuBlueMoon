@@ -79,6 +79,6 @@ Các tài khoản này dành cho schema mẫu trên máy chạy demo. Mật kh�
 
 ## 5. Nâng cấp database đã có
 
-Chọn đúng schema hiện có và chạy lần lượt [migration cách tính phí](../database/migrations/001-fee-type-pricing-method.sql) và [migration số điện thoại duy nhất](../database/migrations/002-unique-user-phone.sql) trước khi khởi động phiên bản mới. Có thể dùng `--database=TÊN_SCHEMA --execute="SOURCE đường/dẫn/tệp.sql"` như bước nạp ở trên. Nếu migration số điện thoại báo trùng, đối chiếu các tài khoản trùng số trước khi chạy lại.
+Chọn đúng schema hiện có và chạy lần lượt [migration cách tính phí](../database/migrations/001-fee-type-pricing-method.sql), [migration số điện thoại duy nhất](../database/migrations/002-unique-user-phone.sql) và [migration lưu mã giao dịch của biên nhận đã hủy](../database/migrations/003-voided-payment-reference.sql) trước khi khởi động phiên bản mới. Có thể dùng `--database=TÊN_SCHEMA --execute="SOURCE đường/dẫn/tệp.sql"` như bước nạp ở trên. Nếu migration số điện thoại báo trùng, đối chiếu các tài khoản trùng số trước khi chạy lại.
 
 Để chạy kiểm tra sau khi cài, dùng `.\mvnw.cmd verify` trên PowerShell hoặc `sh ./mvnw verify` trên macOS và Linux trong thư mục `backend` với cùng cấu hình MySQL. Trong `frontend`, chạy `npm run lint` và `npm run build`.

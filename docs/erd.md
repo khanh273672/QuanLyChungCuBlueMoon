@@ -104,6 +104,7 @@ erDiagram
         enum method
         enum status
         varchar transaction_ref UK "Tùy chọn"
+        varchar voided_transaction_ref "Mã gốc của khoản Ban quản trị hủy"
     }
     fee_rates {
         bigint id PK
@@ -145,7 +146,7 @@ erDiagram
 | Tài khoản | `username`, `email` và `phone` duy nhất. Mỗi hồ sơ cư dân gắn tối đa một tài khoản. Tài khoản cư dân có thể chưa được liên kết. |
 | Loại phí | `CONTRIBUTION` là đóng góp tự nguyện. Các nhóm phí còn lại là phí bắt buộc. Hệ thống tạo khoản phải thu theo `PER_APARTMENT` hoặc `PER_M2`. |
 | Khoản theo căn | Cặp `(campaign_id, apartment_id)` duy nhất. Trigger yêu cầu phí bắt buộc có `amount_due`. Đóng góp tự nguyện để trường này trống. |
-| Biên nhận | `receipt_no` duy nhất. `transaction_ref` duy nhất khi có giá trị. Khoản `CONFIRMED` có `paid_at`. |
+| Biên nhận | `receipt_no` duy nhất. `transaction_ref` duy nhất khi có giá trị. Khoản `CONFIRMED` có `paid_at`. Khi Ban quản trị hủy khoản do mình ghi nhận, mã giao dịch gốc chuyển sang `voided_transaction_ref` để giữ lịch sử và cho phép ghi nhận lại giao dịch. |
 | Bảng hỗ trợ | `fee_rates` có khóa duy nhất theo `(fee_type_id, unit, valid_from)`. `notification_recipients` có khóa chính ghép `(notification_id, resident_id)`. Các bảng xe, biến động cư trú, dòng chi tiết và thông báo được thể hiện theo schema. |
 
 ## Luồng nghiệp vụ trên main
@@ -154,7 +155,7 @@ erDiagram
 | --- | --- |
 | Đăng ký và liên kết | Đăng ký tạo `users` vai trò `RESIDENT`. Ban quản trị gắn tài khoản với `residents` qua `users.resident_id`. Hồ sơ cư dân xác định căn hộ qua `residents.apartment_id`. |
 | Tạo đợt thu | `fee_types` xác định tính chất và cách tính. Tạo `fee_campaigns` trạng thái `OPEN`. Phí bắt buộc tạo `apartment_charges` cho các căn áp dụng. Với đóng góp tự nguyện, tạo khoản theo căn khi ghi nhận lần đầu nếu chưa có. |
-| Nộp và xác nhận | Mỗi lần nộp tạo `payments` trạng thái `PENDING`. Xác nhận chuyển thành `CONFIRMED` và ghi `paid_at`. Từ chối khoản do cư dân gửi chuyển sang `VOID`. Đợt `CLOSED` vẫn xử lý được khoản chờ trước khi đóng. |
+| Nộp và xác nhận | Mỗi lần nộp tạo `payments` trạng thái `PENDING`. Xác nhận chuyển thành `CONFIRMED` và ghi `paid_at`. Từ chối khoản chờ do cư dân gửi hoặc hủy khoản ghi nhầm của Ban quản trị chuyển biên nhận sang `VOID`. Đợt `CLOSED` vẫn xử lý được các khoản đã ghi nhận. |
 | Thống kê | Nối `fee_campaigns` → `apartment_charges` → `payments` rồi nhóm theo `apartments`. Báo cáo chỉ cộng tiền `CONFIRMED`. Báo cáo đóng góp lọc theo `paid_at`. Báo cáo phí bắt buộc tính khoản còn phải thu theo từng căn. |
 
 Xem [hướng dẫn demo](demo.md) để theo dõi các luồng với dữ liệu mẫu.

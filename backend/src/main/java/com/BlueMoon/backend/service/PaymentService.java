@@ -140,7 +140,7 @@ public class PaymentService {
                     || !Objects.equals(charge.getApartment().getId(), request.getApartmentId())
                     || payment.getAmount().compareTo(request.getAmount()) != 0
                     || !payment.getMethod().equalsIgnoreCase(request.getMethod().trim())
-                    || !Objects.equals(payment.getTransactionRef(), normalizeTransactionRef(request.getTransactionRef()))) {
+                    || !Objects.equals(payment.getOriginalTransactionRef(), normalizeTransactionRef(request.getTransactionRef()))) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Mã biên nhận đã được dùng cho khoản thu khác");
             }
             return toResponse(payment);
@@ -198,6 +198,24 @@ public class PaymentService {
         return toResponse(paymentRepository.save(payment));
     }
 
+    @Transactional(isolation = Isolation.READ_COMMITTED)
+    public PaymentResponse voidAdminPayment(Long paymentId) {
+        Payment payment = lockPayment(paymentId);
+        if (!"ADMIN".equals(payment.getRecordedBy().getRole())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Chỉ có thể hủy khoản do Ban quản trị ghi nhận");
+        }
+        if ("VOID".equals(payment.getStatus())) {
+            return toResponse(payment);
+        }
+        if (payment.getCharge().getCampaign().getStatus() == CampaignStatus.DRAFT
+                || !RESERVED_STATUSES.contains(payment.getStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Khoản thu này không thể hủy");
+        }
+
+        payment.voidAdminEntry();
+        return toResponse(paymentRepository.save(payment));
+    }
+
     private Payment lockPayment(Long paymentId) {
         long campaignId = paymentRepository.findCampaignId(paymentId).orElseThrow(PaymentService::paymentNotFound);
         // Keep the campaign locked before reading or changing a receipt, as in both recording flows.
@@ -222,7 +240,7 @@ public class PaymentService {
         res.setPaidAt(payment.getPaidAt());
         res.setMethod(payment.getMethod());
         res.setStatus(payment.getStatus());
-        res.setTransactionRef(payment.getTransactionRef());
+        res.setTransactionRef(payment.getOriginalTransactionRef());
         return res;
     }
 }

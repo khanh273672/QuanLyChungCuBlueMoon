@@ -18,6 +18,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -25,12 +26,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Consumer;
 import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
@@ -65,6 +68,7 @@ class PaymentServiceTest {
         payment.setId(3L);
         payment.setCharge(charge);
         payment.setRecordedBy(recorder);
+        recorder.setRole("RESIDENT");
         payment.setAmount(new BigDecimal("15000"));
         payment.setMethod("TRANSFER");
         payment.setStatus("CONFIRMED");
@@ -155,6 +159,40 @@ class PaymentServiceTest {
 
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
         assertEquals("CONFIRMED", payment.getStatus());
+        verify(payments, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"PENDING", "CONFIRMED"})
+    void voidingAdminPaymentKeepsHistoryAndReleasesTransactionReference(String status) {
+        recorder.setRole("ADMIN");
+        payment.setStatus(status);
+        LocalDateTime paidAt = "CONFIRMED".equals(status) ? LocalDateTime.of(2026, 12, 13, 9, 0) : null;
+        payment.setPaidAt(paidAt);
+        stubPaymentLock();
+        when(payments.save(payment)).thenReturn(payment);
+        when(payments.findByReceiptNo("RC-001")).thenReturn(Optional.of(payment));
+
+        var result = service.voidAdminPayment(3L);
+        assertEquals("VOID", result.getStatus());
+        assertEquals("BANK-001", result.getTransactionRef());
+        assertEquals(paidAt, result.getPaidAt());
+        assertNull(payment.getTransactionRef());
+        assertEquals("VOID", service.voidAdminPayment(3L).getStatus());
+        assertEquals("VOID", service.findRecordedPayment(request).orElseThrow().getStatus());
+        assertThrows(IllegalArgumentException.class, () -> service.confirmPayment(3L));
+        verify(payments).save(payment);
+    }
+
+    @Test
+    void voidingAdminPaymentDoesNotApplyToResidentReceipts() {
+        payment.setStatus("PENDING");
+        stubPaymentLock();
+
+        var error = assertThrows(ResponseStatusException.class, () -> service.voidAdminPayment(3L));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertEquals("PENDING", payment.getStatus());
         verify(payments, never()).save(any());
     }
 

@@ -63,4 +63,9 @@ public class PaymentController {
     public PaymentResponse rejectPayment(@PathVariable Long id) {
         return paymentService.rejectResidentPayment(id);
     }
+
+    @PatchMapping("/{id}/void")
+    public PaymentResponse voidPayment(@PathVariable Long id) {
+        return paymentService.voidAdminPayment(id);
+    }
 }

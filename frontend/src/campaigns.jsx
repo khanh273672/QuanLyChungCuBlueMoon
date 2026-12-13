@@ -139,7 +139,7 @@ function PaymentForm({ campaign, apartments, onRecord, busy, notice }) {
   );
 }
 
-function PaymentTable({ campaign, rows, onConfirm, onReject, busy, notice }) {
+function PaymentTable({ campaign, rows, onConfirm, onReject, onVoid, busy, notice }) {
   const [reviewId, setReviewId] = useState(null);
   return (
     <section className={styles.card} aria-labelledby="recorded-payments">
@@ -165,40 +165,67 @@ function PaymentTable({ campaign, rows, onConfirm, onReject, busy, notice }) {
                 </tr>
               </thead>
               <tbody>
-                {rows.map(row => (
-                  <tr key={row.id}>
-                    <th scope="row" className={styles.receipt}>
-                      {row.receiptNo}
-                      {row.residentSubmitted && <span className={styles.category}>Cư dân gửi · Mã GD {row.transactionRef}</span>}
-                    </th>
-                    <td>{row.apartmentCode}</td>
-                    <td className={styles.money}>{money.format(BigInt(row.amount))}</td>
-                    <td>{row.method === 'TRANSFER' ? 'Chuyển khoản' : 'Tiền mặt'}</td>
-                    <td><span className={styles.badge} data-status={row.status}>
-                      {row.status === 'VOID' && row.residentSubmitted ? 'Đã từ chối' : paymentStatus[row.status]}
-                    </span></td>
-                    <td>
-                      {row.status === 'PENDING' && campaign.status !== 'DRAFT' && (
-                        row.id === reviewId ? (
+                {rows.map(row => {
+                  const canManage = campaign.status !== 'DRAFT';
+                  const canConfirm = canManage && row.status === 'PENDING';
+                  const canVoid = canManage && !row.residentSubmitted && (canConfirm || row.status === 'CONFIRMED');
+                  return (
+                    <tr key={row.id}>
+                      <th scope="row" className={styles.receipt}>
+                        {row.receiptNo}
+                        {row.transactionRef && <span className={styles.category}>
+                          {row.residentSubmitted ? 'Cư dân gửi · ' : ''}Mã GD {row.transactionRef}
+                        </span>}
+                      </th>
+                      <td>{row.apartmentCode}</td>
+                      <td className={styles.money}>{money.format(BigInt(row.amount))}</td>
+                      <td>{row.method === 'TRANSFER' ? 'Chuyển khoản' : 'Tiền mặt'}</td>
+                      <td><span className={styles.badge} data-status={row.status}>
+                        {row.status === 'VOID' && row.residentSubmitted ? 'Đã từ chối' : paymentStatus[row.status]}
+                      </span></td>
+                      <td>
+                        {(canConfirm || canVoid) && (
                           <div className={styles.paymentReview}>
-                            <span className={styles.hint}>Đối chiếu mã giao dịch và số tiền.</span>
-                            <button className={styles.primary} type="button" disabled={busy}
-                              onClick={() => onConfirm(row)}>Đã đối chiếu, xác nhận</button>
-                            <button className={styles.secondary} type="button" disabled={busy}
-                              onClick={() => onReject(row)}>Từ chối khoản nộp</button>
-                            <button className={styles.secondary} type="button" disabled={busy}
-                              onClick={() => setReviewId(null)}>Quay lại</button>
+                            {row.id === reviewId ? (
+                              <>
+                                {row.residentSubmitted ? (
+                                  <>
+                                    <span className={styles.hint}>Đối chiếu mã giao dịch và số tiền.</span>
+                                    <button className={styles.primary} type="button" disabled={busy}
+                                      onClick={() => onConfirm(row)}>Đã đối chiếu, xác nhận</button>
+                                    <button className={styles.secondary} type="button" disabled={busy}
+                                      onClick={() => onReject(row)}>Từ chối khoản nộp</button>
+                                  </>
+                                ) : (
+                                  <>
+                                    <span className={styles.hint}>
+                                      Biên nhận vẫn còn trong lịch sử. {canConfirm
+                                        ? 'Hủy sẽ giải phóng số tiền đang chờ xác nhận.'
+                                        : 'Hủy sẽ giảm số tiền đã thu.'}
+                                    </span>
+                                    <button className={styles.primary} type="button" disabled={busy}
+                                      onClick={() => onVoid(row)}>Xác nhận hủy</button>
+                                  </>
+                                )}
+                                <button className={styles.secondary} type="button" disabled={busy}
+                                  onClick={() => setReviewId(null)}>Quay lại</button>
+                              </>
+                            ) : (
+                              <>
+                                {canConfirm && <button className={styles.secondary} type="button" disabled={busy}
+                                  onClick={() => row.residentSubmitted ? setReviewId(row.id) : onConfirm(row)}>
+                                  {row.residentSubmitted ? 'Đối chiếu' : 'Xác nhận'}
+                                </button>}
+                                {canVoid && <button className={styles.secondary} type="button" disabled={busy}
+                                  onClick={() => setReviewId(row.id)}>Hủy ghi nhận</button>}
+                              </>
+                            )}
                           </div>
-                        ) : (
-                          <button className={styles.secondary} type="button" disabled={busy}
-                            onClick={() => row.residentSubmitted ? setReviewId(row.id) : onConfirm(row)}>
-                            {row.residentSubmitted ? 'Đối chiếu' : 'Xác nhận'}
-                          </button>
-                        )
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -305,19 +332,11 @@ export default function CampaignPage() {
     });
   }
 
-  function confirm(payment) {
+  function changePayment(payment, action, label) {
     return run('payment', async () => {
-      await campaignRequest(`${paymentsApi}/${payment.id}/confirm`, { method: 'PATCH' });
+      await campaignRequest(`${paymentsApi}/${payment.id}/${action}`, { method: 'PATCH' });
       setVersion(current => current + 1);
-      return `Đã xác nhận biên nhận ${payment.receiptNo}.`;
-    });
-  }
-
-  function reject(payment) {
-    return run('payment', async () => {
-      await campaignRequest(`${paymentsApi}/${payment.id}/reject`, { method: 'PATCH' });
-      setVersion(current => current + 1);
-      return `Đã từ chối biên nhận ${payment.receiptNo}.`;
+      return `Đã ${label} biên nhận ${payment.receiptNo}.`;
     });
   }
 
@@ -378,8 +397,11 @@ export default function CampaignPage() {
                       : null}
               </section>
             </div>
-            {!detailError && <PaymentTable campaign={campaign} rows={activeDetails?.payments} onConfirm={confirm}
-              onReject={reject} busy={busy} notice={noticeFor('payment')} />}
+            {!detailError && <PaymentTable key={selectedId} campaign={campaign} rows={activeDetails?.payments}
+              onConfirm={payment => changePayment(payment, 'confirm', 'xác nhận')}
+              onReject={payment => changePayment(payment, 'reject', 'từ chối')}
+              onVoid={payment => changePayment(payment, 'void', 'hủy')}
+              busy={busy} notice={noticeFor('payment')} />}
           </div>
         )}
     </main>
