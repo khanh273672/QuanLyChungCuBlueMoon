@@ -2,12 +2,12 @@
 
 ## 1. Chuẩn bị
 
-- Cài Git, JDK 17, Node.js từ 22.12 đi kèm npm và MySQL 8.4 đi kèm chương trình `mysql`. Kiểm tra bằng `git --version`, `java -version`, `node --version`, `npm --version` và `mysql --version`. [Yêu cầu Node.js của Vite](https://v8.vite.dev/guide/)
-- Khởi động MySQL trên máy. Hướng dẫn dùng địa chỉ `127.0.0.1` và cổng mặc định `3306`.
+- Cài Git, JDK 17, Node.js từ 22.12 đi kèm npm và MySQL 8.4 đi kèm chương trình `mysql`. Kiểm tra bằng `git --version`, `java -version`, `node --version`, `npm --version` và `mysql --version`. [Yêu cầu Node.js của Vite](https://vite.dev/guide/)
+- Khởi động MySQL trên máy. Hướng dẫn dùng địa chỉ `127.0.0.1` và cổng mặc định `3306`. Nếu MySQL dùng cổng khác, thêm tùy chọn `--port` vào các lệnh `mysql` và đổi cổng trong `SPRING_DATASOURCE_URL`.
 - Tải repo và chạy các lệnh nạp dữ liệu từ thư mục gốc.
 
 ```text
-git clone https://github.com/khanh273672/QuanLyChungCuBlueMoon.git
+git clone --branch main https://github.com/khanh273672/QuanLyChungCuBlueMoon.git
 cd QuanLyChungCuBlueMoon
 ```
 
@@ -58,15 +58,18 @@ sh ./mvnw spring-boot:run
 
 Nếu đã có Maven, có thể thay dòng cuối bằng `mvn spring-boot:run`.
 
-**Terminal 2 · Frontend.** Mở thêm terminal tại thư mục gốc.
+**Terminal 2 · Frontend.** Mở thêm terminal tại thư mục gốc để chạy bản dựng dùng cho demo trên máy.
 
 ```text
 cd frontend
 npm ci
-npm run dev -- --strictPort
+npm run build
+npm run preview -- --port 5173 --strictPort
 ```
 
-Mở [trang đăng nhập](http://localhost:5173/login). Vite chuyển tiếp `/api` sang backend trên cổng 8080. Nếu cổng 5173 hoặc 8080 đang bận, kiểm tra tiến trình đang dùng cổng trước khi khởi động.
+Đợi backend báo `Started BackendApplication`, sau đó mở trang đăng nhập. Frontend chuyển tiếp `/api` sang backend trên cổng 8080. Nếu cổng 5173 hoặc 8080 đang bận, kiểm tra ứng dụng nào đang dùng cổng trước khi chạy lại. Nếu PowerShell chặn `npm.ps1`, dùng `npm.cmd` thay cho `npm`. [Trang đăng nhập](http://localhost:5173/login) · [Cách chạy bản dựng Vite trên máy](https://vite.dev/guide/static-deploy#testing-the-app-locally)
+
+Khi phát triển giao diện, có thể chạy `npm run dev -- --strictPort`. Nếu hiện hộp thoại **Authorize Vite DevTools**, dùng lại các lệnh `npm run build` và `npm run preview` ở trên để demo.
 
 ## 4. Tài khoản demo
 
@@ -98,3 +101,11 @@ Database mới tạo theo mục 2 đã có cấu trúc cho v2.
 3. Chọn **Xem trước**, đối chiếu từng dòng và tổng tiền, rồi **Tạo đợt thu**. Mở đợt để kiểm tra chi tiết, ghi nhận và xác nhận biên nhận, sau đó xem **Thống kê phí bắt buộc**.
 
 Cư dân thấy chi tiết các xe hoặc hóa đơn thuộc căn hộ đã liên kết. Thay đổi ngày cuối gửi xe chỉ ảnh hưởng việc lập phí sau đó. Số tiền của đợt đã tạo được lưu theo đơn giá hoặc hóa đơn tại lúc lập đợt.
+
+## 7. Sử dụng BlueMoon
+
+- **Ban quản trị.** Vào **Căn hộ**, **Cư dân** và **Liên kết cư dân** để quản lý hồ sơ và gán tài khoản vào đúng căn. Dùng **Loại phí** và **Đợt thu và thu phí** để tạo đợt thu, ghi nhận, xác nhận hoặc đóng đợt. Dùng **Thống kê đóng góp** cho các khoản tự nguyện và **Thống kê phí bắt buộc** để xem số phải thu, đã thu, còn phải thu theo đợt.
+- **Cư dân.** Đăng nhập và chọn **Phí căn hộ** để xem khoản phải nộp và các biên nhận. Chọn **Nộp phí**, nhập số tiền đã chuyển và mã giao dịch, rồi chọn **Gửi để xác nhận**. Sau khi Ban quản trị xác nhận, mở lại **Phí căn hộ** để xem số còn phải nộp đã cập nhật.
+- **Phí theo tháng.** Dùng **Xe đăng ký** để quản lý xe theo căn và **Lập phí theo tháng** để tạo phí gửi xe hay nhập hóa đơn điện, nước, Internet. [Các bước lập phí theo tháng](#6-lập-phí-theo-tháng)
+
+Để thử ngay trên dữ liệu mới nạp, Ban quản trị mở đợt **Demo · Tiền điện tháng 12**. Căn A102 có biên nhận `DEMO-ELECTRIC-A102-02` trị giá **50.000 ₫** đang chờ đối chiếu. Chọn **Đối chiếu**, rồi chọn **Đã đối chiếu, xác nhận**. Sau khi xác nhận, **Thống kê phí bắt buộc** của đợt sẽ tăng số **Đã thu** từ **260.000 ₫** lên **310.000 ₫** và giảm **Còn phải thu** từ **280.000 ₫** xuống **230.000 ₫**. Dùng hai hồ sơ trình duyệt riêng nếu muốn mở hai tài khoản cùng lúc.
