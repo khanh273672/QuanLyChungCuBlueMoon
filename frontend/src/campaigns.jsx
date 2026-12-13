@@ -1,0 +1,341 @@
+import { useEffect, useState } from 'react';
+import AdminHeader from './AdminHeader.jsx';
+import Feedback from './Feedback.jsx';
+import { campaignPage, reportPage } from './adminRoutes.js';
+import { campaignRequest } from './campaignApi.js';
+import styles from './campaigns.module.css';
+import layout from './report.module.css';
+
+const campaignsApi = '/api/fee-campaigns';
+const paymentsApi = '/api/payments';
+const today = () => new Date().toLocaleDateString('sv-SE');
+const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+const campaignStatus = { OPEN: 'Đang mở', CLOSED: 'Đã đóng', DRAFT: 'Bản nháp' };
+const paymentStatus = { PENDING: 'Chờ xác nhận', CONFIRMED: 'Đã xác nhận', VOID: 'Đã hủy' };
+
+function CampaignForm({ types, apartments, onCreate, busy, notice }) {
+  const [selectedType, setSelectedType] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get('feeTypeId');
+    return types.some(type => String(type.id) === requested) ? requested : '';
+  });
+  const feeType = types.find(type => String(type.id) === selectedType);
+
+  async function submit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const name = fields.get('name').trim();
+    const body = { feeTypeId: Number(selectedType), name, startDate: fields.get('startDate') };
+    if (fields.get('endDate')) body.endDate = fields.get('endDate');
+    if (feeType.mandatory) {
+      if (fields.get('dueDate')) body.dueDate = fields.get('dueDate');
+      if (fields.get('amountDue')) body.amountDue = fields.get('amountDue');
+      const apartmentIds = fields.getAll('apartmentIds').map(Number);
+      if (apartmentIds.length) body.apartmentIds = apartmentIds;
+    }
+    if (await onCreate(body)) form.reset();
+  }
+
+  return (
+    <section className={styles.card} aria-labelledby="create-campaign-title">
+      <h2 id="create-campaign-title">Tạo đợt thu</h2>
+      <form className={styles.form} aria-label="Tạo đợt thu" onSubmit={submit}>
+        <label>
+          Loại phí
+          <select value={selectedType} onChange={event => setSelectedType(event.target.value)} required>
+            <option value="">Chọn loại phí</option>
+            {types.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}
+          </select>
+        </label>
+        <label>Tên đợt thu<input name="name" required maxLength={180} /></label>
+        <div className={styles.fields}>
+          <label>Ngày bắt đầu<input type="date" name="startDate" defaultValue={today()} required /></label>
+          <label>Ngày kết thúc<input type="date" name="endDate" /></label>
+        </div>
+        {feeType?.mandatory && (
+          <>
+            <div className={styles.fields}>
+              <label>
+                {feeType.pricingMethod === 'PER_M2' ? 'Đơn giá (đồng/m²)' : 'Đơn giá (đồng/căn)'}
+                <input type="number" name="amountDue" min="0.0001" step="0.0001"
+                  placeholder={feeType.unitPriceExact ?? undefined}
+                  required={feeType.unitPrice == null || feeType.unitPrice <= 0} />
+              </label>
+              <label>Hạn đóng<input type="date" name="dueDate" /></label>
+            </div>
+            <details className={styles.apartments}>
+              <summary>Chọn căn áp dụng</summary>
+              <p>Bỏ trống để áp dụng cho tất cả căn hộ.</p>
+              <div>
+                {apartments.map(apartment => (
+                  <label key={apartment.id}>
+                    <input type="checkbox" name="apartmentIds" value={apartment.id} />
+                    {apartment.apartmentCode}
+                  </label>
+                ))}
+              </div>
+            </details>
+          </>
+        )}
+        <Feedback notice={notice} />
+        <button className={styles.primary} type="submit" disabled={busy || types.length === 0}>Tạo đợt thu</button>
+      </form>
+    </section>
+  );
+}
+
+function PaymentForm({ campaign, apartments, onRecord, busy, notice }) {
+  const [apartmentId, setApartmentId] = useState('');
+  const amountDue = apartments.find(apartment => String(apartment.id) === apartmentId)?.amountDue;
+
+  async function submit(event) {
+    event.preventDefault();
+    const form = event.currentTarget;
+    const fields = new FormData(form);
+    const body = {
+      campaignId: campaign.id,
+      apartmentId: Number(fields.get('apartmentId')),
+      receiptNo: fields.get('receiptNo').trim(),
+      amount: fields.get('amount'),
+      method: fields.get('method'),
+      transactionRef: fields.get('transactionRef').trim(),
+    };
+    if (await onRecord(body)) {
+      form.reset();
+      setApartmentId('');
+    }
+  }
+
+  return (
+    <form className={styles.form} aria-label="Ghi nhận khoản thu" onSubmit={submit}>
+      <div className={styles.fields}>
+        <label>
+          Căn hộ
+          <select name="apartmentId" value={apartmentId} onChange={event => setApartmentId(event.target.value)} required>
+            <option value="">Chọn căn hộ</option>
+            {apartments.map(apartment => <option key={apartment.id} value={apartment.id}>{apartment.apartmentCode}</option>)}
+          </select>
+        </label>
+        <label>
+          Số tiền (đồng)
+          <input name="amount" inputMode="numeric" pattern="[0-9]{1,18}" required />
+          {Number.isSafeInteger(amountDue) && <span className={styles.hint}>Phải thu {money.format(amountDue)}</span>}
+        </label>
+      </div>
+      <div className={styles.fields}>
+        <label>Mã biên nhận<input name="receiptNo" maxLength={64} required /></label>
+        <label>
+          Phương thức
+          <select name="method">
+            <option value="CASH">Tiền mặt</option>
+            <option value="TRANSFER">Chuyển khoản</option>
+          </select>
+        </label>
+      </div>
+      <label>Mã giao dịch (nếu có)<input name="transactionRef" maxLength={120} /></label>
+      <Feedback notice={notice} />
+      <button className={styles.primary} type="submit" disabled={busy || apartments.length === 0}>Ghi nhận khoản thu</button>
+    </form>
+  );
+}
+
+function PaymentTable({ campaign, rows, onConfirm, busy, notice }) {
+  return (
+    <section className={styles.card} aria-labelledby="recorded-payments">
+      <div className={styles.cardHeading}>
+        <h2 id="recorded-payments">Các khoản đã ghi nhận</h2>
+        {campaign && !campaign.mandatory && (
+          <a className={styles.textLink} href={reportPage + '?' + new URLSearchParams({ campaignId: campaign.id })}>
+            Xem thống kê đợt này
+          </a>
+        )}
+      </div>
+      <Feedback notice={notice} />
+      {!rows ? <p className={styles.muted}>{campaign ? 'Đang tải khoản thu…' : 'Chọn một đợt thu để xem các khoản đã ghi nhận.'}</p>
+        : rows.length === 0 ? <p className={styles.muted}>Đợt này chưa có khoản thu.</p>
+        : (
+          <div className={styles.tableWrap}>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Biên nhận</th><th scope="col">Căn hộ</th><th scope="col">Số tiền</th>
+                  <th scope="col">Phương thức</th><th scope="col">Trạng thái</th><th scope="col">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(row => (
+                  <tr key={row.id}>
+                    <th scope="row">{row.receiptNo}</th>
+                    <td>{row.apartmentCode}</td>
+                    <td className={styles.money}>{money.format(BigInt(row.amount))}</td>
+                    <td>{row.method === 'TRANSFER' ? 'Chuyển khoản' : 'Tiền mặt'}</td>
+                    <td><span className={styles.badge} data-status={row.status}>{paymentStatus[row.status]}</span></td>
+                    <td>
+                      {row.status === 'PENDING' && campaign.status !== 'DRAFT' && (
+                        <button className={styles.secondary} type="button" disabled={busy}
+                          onClick={() => onConfirm(row)}>Xác nhận</button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+    </section>
+  );
+}
+
+export default function CampaignPage() {
+  const [catalog, setCatalog] = useState(null);
+  const [selectedId, setSelectedId] = useState('');
+  const [details, setDetails] = useState(null);
+  const [version, setVersion] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState(null);
+  const [loadError, setLoadError] = useState('');
+  const [detailError, setDetailError] = useState('');
+  const campaign = catalog?.campaigns.find(item => String(item.id) === selectedId);
+  const activeDetails = details?.id === selectedId ? details : null;
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    Promise.all([
+      campaignRequest(campaignsApi, options),
+      campaignRequest('/api/fee-types', options),
+      campaignRequest('/api/admin/apartments', options),
+    ]).then(([campaigns, types, apartments]) => {
+      if (controller.signal.aborted) return;
+      setCatalog({ campaigns, types, apartments });
+      const requested = new URLSearchParams(window.location.search).get('campaignId');
+      setSelectedId(campaigns.some(item => String(item.id) === requested) ? requested : String(campaigns[0]?.id ?? ''));
+    }).catch(error => {
+      if (!controller.signal.aborted) setLoadError(error.message);
+    });
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (!selectedId) return;
+    const controller = new AbortController();
+    const options = { signal: controller.signal };
+    Promise.all([
+      campaignRequest(`${campaignsApi}/${selectedId}/charges`, options),
+      campaignRequest(paymentsApi + '?' + new URLSearchParams({ campaignId: selectedId }), options),
+    ]).then(([charges, payments]) => {
+      if (!controller.signal.aborted) setDetails({ id: selectedId, charges, payments });
+    }).catch(error => {
+      if (!controller.signal.aborted) setDetailError(error.message);
+    });
+    return () => controller.abort();
+  }, [selectedId, version]);
+
+  function chooseCampaign(id) {
+    setSelectedId(String(id));
+    setDetailError('');
+    const url = campaignPage + '?' + new URLSearchParams({ campaignId: id });
+    window.history.replaceState(null, '', url);
+  }
+
+  async function run(section, action) {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const message = await action();
+      setNotice({ section, message });
+      return true;
+    } catch (error) {
+      setNotice({ section, message: error.message, error: true });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function create(body) {
+    return run('create', async () => {
+      const created = await campaignRequest(campaignsApi, { method: 'POST', body });
+      setCatalog(current => ({ ...current, campaigns: [created, ...current.campaigns] }));
+      chooseCampaign(created.id);
+      return `Đã tạo đợt “${created.name}”.`;
+    });
+  }
+
+  function record(body) {
+    return run('record', async () => {
+      const payment = await campaignRequest(paymentsApi, { method: 'POST', body });
+      setVersion(current => current + 1);
+      return `Biên nhận ${payment.receiptNo} · ${paymentStatus[payment.status]}.`;
+    });
+  }
+
+  function confirm(payment) {
+    return run('confirm', async () => {
+      await campaignRequest(`${paymentsApi}/${payment.id}/confirm`, { method: 'PATCH' });
+      setVersion(current => current + 1);
+      return `Đã xác nhận biên nhận ${payment.receiptNo}.`;
+    });
+  }
+
+  const noticeFor = section => notice?.section === section ? notice : null;
+
+  return (
+    <main className={layout.page}>
+      <AdminHeader title="Đợt thu và thu phí" current={campaignPage} />
+      {loadError ? <p className={styles.alert} role="alert">{loadError}</p>
+        : !catalog ? <p className={styles.muted} role="status">Đang tải đợt thu…</p>
+        : (
+          <div className={styles.workspace}>
+            <div className={styles.columns}>
+              <CampaignForm types={catalog.types} apartments={catalog.apartments}
+                onCreate={create} busy={busy} notice={noticeFor('create')} />
+              <section className={styles.card} aria-labelledby="record-payment-title">
+                <h2 id="record-payment-title">Ghi nhận khoản thu</h2>
+                <label className={styles.campaignSelect}>
+                  Đợt thu
+                  <select value={selectedId} disabled={busy || catalog.campaigns.length === 0} onChange={event => {
+                    setNotice(null);
+                    chooseCampaign(event.target.value);
+                  }}>
+                    {!catalog.campaigns.length && <option value="">Chưa có đợt thu</option>}
+                    {catalog.campaigns.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                </label>
+                {campaign && (
+                  <p className={styles.campaignInfo}>
+                    <span>{campaign.feeTypeName}</span>
+                    <span className={styles.badge} data-status={campaign.status}>{campaignStatus[campaign.status]}</span>
+                  </p>
+                )}
+                {detailError ? (
+                  <>
+                    <p className={styles.alert} role="alert">{detailError}</p>
+                    <button className={styles.secondary} type="button" onClick={() => {
+                      setDetailError('');
+                      setVersion(current => current + 1);
+                    }}>Tải lại khoản thu</button>
+                  </>
+                )
+                  : campaign?.status === 'OPEN' && activeDetails ? (
+                    <PaymentForm key={selectedId} campaign={campaign} onRecord={record} busy={busy}
+                      apartments={campaign.mandatory
+                        ? activeDetails.charges.map(charge => ({
+                          id: charge.apartmentId,
+                          apartmentCode: charge.apartmentCode,
+                          amountDue: charge.amountDue,
+                        }))
+                        : catalog.apartments}
+                      notice={noticeFor('record')} />
+                  ) : campaign?.status === 'OPEN' ? <p className={styles.muted}>Đang tải thông tin đợt thu…</p>
+                    : campaign ? <p className={styles.muted}>Chỉ có thể ghi nhận khoản thu mới khi đợt đang mở.</p>
+                      : null}
+              </section>
+            </div>
+            {!detailError && <PaymentTable campaign={campaign} rows={activeDetails?.payments} onConfirm={confirm}
+              busy={busy} notice={noticeFor('confirm')} />}
+          </div>
+        )}
+    </main>
+  );
+}

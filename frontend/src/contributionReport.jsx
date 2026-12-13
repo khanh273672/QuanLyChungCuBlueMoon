@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { logout } from './session.js';
+import AdminHeader from './AdminHeader.jsx';
+import { loginFor, reportPage } from './adminRoutes.js';
 import styles from './report.module.css';
 
 const endpoint = '/api/admin/contribution-reports';
@@ -95,7 +96,7 @@ function ReportTable({ report }) {
 
 function ContributionReport() {
   const [campaigns, setCampaigns] = useState(null);
-  const [campaignId, setCampaignId] = useState('');
+  const [campaignId, setCampaignId] = useState(() => new URLSearchParams(window.location.search).get('campaignId') ?? '');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [report, setReport] = useState(null);
@@ -108,7 +109,7 @@ function ContributionReport() {
     if (err.name === 'AbortError') return;
     const status = err.status;
     if (status === 401) {
-      window.location.replace('/login');
+      window.location.replace(loginFor(reportPage));
     } else if (status === 403) {
       setError('Tài khoản này không có quyền xem báo cáo.');
     } else if (status === 400) {
@@ -211,31 +212,9 @@ function ContributionReport() {
 
 
 export default function ContributionPage() {
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  async function signOut() {
-    setBusy(true);
-    setError('');
-    try {
-      await logout();
-      window.location.replace('/login');
-    } catch {
-      setError('Không thể đăng xuất. Vui lòng thử lại.');
-      setBusy(false);
-    }
-  }
-
   return (
     <main className={styles.page}>
-      <header className={styles.header}>
-        <div>
-          <a href="/">BlueMoon</a>
-          <h1>Thống kê đóng góp</h1>
-        </div>
-        <button type="button" onClick={signOut} disabled={busy}>Đăng xuất</button>
-      </header>
-      {error && <p className={styles.message} role="alert">{error}</p>}
+      <AdminHeader title="Thống kê đóng góp" current={reportPage} />
       <ContributionReport />
     </main>
   );

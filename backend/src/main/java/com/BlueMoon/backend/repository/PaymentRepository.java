@@ -14,6 +14,13 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Optional<Payment> findByReceiptNo(String receiptNo);
     List<Payment> findByChargeId(Long chargeId);
 
+    @Query("""
+            select payment from Payment payment
+            join fetch payment.charge charge join fetch charge.apartment
+            where charge.campaign.id = :campaignId order by payment.id desc
+            """)
+    List<Payment> findForCampaign(@Param("campaignId") Long campaignId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select payment from Payment payment where payment.id = :id")
     Optional<Payment> findByIdForUpdate(@Param("id") Long id);

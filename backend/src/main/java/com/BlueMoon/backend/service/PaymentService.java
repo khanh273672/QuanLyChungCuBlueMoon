@@ -1,6 +1,7 @@
 package com.BlueMoon.backend.service;
 
 import com.BlueMoon.backend.dto.CreatePaymentRequest;
+import com.BlueMoon.backend.dto.PaymentListItem;
 import com.BlueMoon.backend.dto.PaymentResponse;
 import com.BlueMoon.backend.model.Apartment;
 import com.BlueMoon.backend.model.ApartmentCharge;
@@ -21,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 
@@ -130,6 +132,14 @@ public class PaymentService {
 
     private String normalizeTransactionRef(String reference) {
         return reference == null || reference.isBlank() ? null : reference.trim();
+    }
+
+    @Transactional(readOnly = true)
+    public List<PaymentListItem> findForCampaign(Long campaignId) {
+        if (!feeCampaignRepository.existsById(campaignId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đợt thu");
+        }
+        return paymentRepository.findForCampaign(campaignId).stream().map(PaymentListItem::from).toList();
     }
 
     @Transactional

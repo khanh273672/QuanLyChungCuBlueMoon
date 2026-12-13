@@ -1,6 +1,6 @@
 # Chạy phần thống kê đóng góp
 
-Trang quản trị ở `/admin/contribution-reports`. Trang đăng nhập ở `/login` và trang đăng ký ở `/register`.
+Trang đăng nhập ở `/login` và trang đăng ký ở `/register`. Sau khi đăng nhập bằng tài khoản quản trị, trang **Đợt thu và thu phí** mở tại `/admin/fee-campaigns`. Trang **Thống kê** nằm ở `/admin/contribution-reports`.
 
 ## MySQL
 
@@ -36,10 +36,11 @@ Khi gọi API trực tiếp, lấy `headerName` và `token` từ `GET /api/auth/
 
 | Yêu cầu | Kết quả |
 | --- | --- |
-| `GET /api/fee-types`, `POST /api/fee-types` | Xem hoặc tạo loại phí. `pricingMethod` nhận `PER_APARTMENT` hoặc `PER_M2`. |
+| `GET /api/fee-types`, `POST /api/fee-types`, `PUT /api/fee-types/{id}` | Xem, tạo hoặc sửa loại phí. `pricingMethod` nhận `PER_APARTMENT` hoặc `PER_M2`. |
 | `GET /api/fee-campaigns`, `POST /api/fee-campaigns` | Xem hoặc tạo đợt thu. Gửi `feeTypeId`, `name`, `startDate` và các thông tin phân bổ nếu có. Đợt mới ở trạng thái `OPEN`. |
 | `GET /api/fee-campaigns/{id}/charges` | Xem các khoản phải thu theo căn hộ. Phí bắt buộc tạo khoản trước, đóng góp tự nguyện tạo khoản khi ghi nhận lần đầu. |
 | `POST /api/payments` | Ghi nhận khoản thu `PENDING` bằng `campaignId`, `apartmentId`, `receiptNo`, `amount` và `method`. |
+| `GET /api/payments?campaignId={id}` | Xem các biên nhận và trạng thái theo đợt. |
 | `PATCH /api/payments/{id}/confirm` | Xác nhận khoản đang chờ. Báo cáo bắt đầu tính khoản thu từ lúc xác nhận. |
 | `PATCH /api/fee-campaigns/{id}/status` | Gửi trạng thái `CLOSED` để đóng đợt đang mở. |
 
@@ -49,6 +50,10 @@ Gửi lại cùng mã biên nhận với cùng dữ liệu sẽ nhận về kho�
 
 ## Kiểm tra kết quả
 
-Đăng nhập bằng tài khoản quản trị để mở `/admin/contribution-reports`. Đợt “Quỹ vì người nghèo tháng 12” cho kết quả **350.000 đồng, 2 căn, 3 lần đóng**. Lọc riêng ngày 04/12/2026 cho kết quả **50.000 đồng, 1 căn, 1 lần đóng**. Khoản chờ xác nhận và khoản hủy được loại khỏi báo cáo.
+Trong trang **Đợt thu và thu phí**, chọn loại phí và tạo đợt. Chọn căn hộ, nhập số tiền và mã biên nhận, rồi bấm **Ghi nhận khoản thu**. Bấm **Xác nhận** ở dòng biên nhận vừa tạo. Với đợt đóng góp tự nguyện, bấm **Xem thống kê đợt này** để mở đúng báo cáo.
+
+Trong mục **Loại phí**, có thể thêm hoặc sửa tên, nhóm, cách tính, đơn giá mặc định và mô tả. Bấm **Tạo đợt với loại phí này** để mở form tạo đợt với loại vừa lưu. Đơn giá mới dùng cho các đợt tạo sau khi lưu. Nhóm của loại phí đã có đợt thu được khóa để giữ quy tắc thu phí và báo cáo hiện có.
+
+Đợt mẫu “Quỹ vì người nghèo tháng 12” ban đầu có **350.000 đồng, 2 căn, 3 lần đóng**. Lọc riêng ngày 04/12/2026 cho kết quả **50.000 đồng, 1 căn, 1 lần đóng**. Khoản chờ xác nhận và khoản hủy được loại khỏi báo cáo.
 
 Phần tạo khoản thu ghi `fee_campaigns` và `apartment_charges`. Phần thu phí ghi `payments`, dùng `CONFIRMED` và `paid_at` khi thu thành công. Các thay đổi này xuất hiện sau khi làm mới báo cáo.

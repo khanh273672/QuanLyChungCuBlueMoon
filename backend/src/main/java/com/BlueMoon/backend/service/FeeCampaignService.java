@@ -35,7 +35,7 @@ public class FeeCampaignService {
     /** Bước 2 + 3 của luồng: lập đợt thu, rồi (với phí bắt buộc) tạo khoản cho từng căn. */
     @Transactional
     public CampaignResponse create(CampaignRequest r, String username) {
-        FeeType type = typeRepo.findById(r.feeTypeId())
+        FeeType type = typeRepo.findByIdForUpdate(r.feeTypeId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy loại khoản thu " + r.feeTypeId()));
         User creator = userRepo.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Tài khoản không tồn tại"));
