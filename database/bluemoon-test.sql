@@ -68,6 +68,7 @@ CREATE TABLE fee_types (
     category ENUM('CONTRIBUTION','MANAGEMENT','SERVICE','MOTORBIKE_PARKING','CAR_PARKING','ELECTRICITY','WATER','INTERNET') NOT NULL,
     unit_price DECIMAL(18,4),
     is_mandatory BOOLEAN NOT NULL,
+    pricing_method ENUM('PER_APARTMENT','PER_M2') NOT NULL DEFAULT 'PER_APARTMENT',
     description VARCHAR(500) NOT NULL,
     CHECK (unit_price IS NULL OR unit_price >= 0),
     CHECK ((category = 'CONTRIBUTION' AND is_mandatory = 0)
@@ -209,11 +210,11 @@ INSERT INTO vehicles (id,apartment_id,license_plate,vehicle_type,registered_date
 INSERT INTO residence_changes (id,resident_id,approved_by,change_type,start_date,end_date,reason) VALUES
 (1,3,1,'TEMPORARY_STAY','2026-11-01','2027-01-31','Đăng ký tạm trú mẫu');
 
-INSERT INTO fee_types (id,name,category,unit_price,is_mandatory,description) VALUES
-(1,'Quỹ vì người nghèo','CONTRIBUTION',NULL,FALSE,'Đóng góp tự nguyện theo đợt'),
-(2,'Phí dịch vụ','SERVICE',10000,TRUE,'Tính theo diện tích căn hộ mỗi tháng'),
-(3,'Phí gửi xe máy','MOTORBIKE_PARKING',70000,TRUE,'Theo xe đăng ký mỗi tháng'),
-(4,'Thu hộ tiền nước','WATER',NULL,TRUE,'Theo thông báo của đơn vị cung cấp');
+INSERT INTO fee_types (id,name,category,unit_price,is_mandatory,pricing_method,description) VALUES
+(1,'Quỹ vì người nghèo','CONTRIBUTION',NULL,FALSE,'PER_APARTMENT','Đóng góp tự nguyện theo đợt'),
+(2,'Phí dịch vụ','SERVICE',10000,TRUE,'PER_M2','Tính theo diện tích căn hộ mỗi tháng'),
+(3,'Phí gửi xe máy','MOTORBIKE_PARKING',70000,TRUE,'PER_APARTMENT','Theo xe đăng ký mỗi tháng'),
+(4,'Thu hộ tiền nước','WATER',NULL,TRUE,'PER_APARTMENT','Theo thông báo của đơn vị cung cấp');
 INSERT INTO fee_campaigns (id,fee_type_id,created_by,name,start_date,end_date,status) VALUES
 (1,1,1,'Quỹ vì người nghèo tháng 12','2026-12-01','2026-12-31','OPEN'),
 (2,1,1,'Đợt đóng góp chưa phát sinh','2027-01-01','2027-01-31','DRAFT'),

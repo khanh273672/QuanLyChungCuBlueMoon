@@ -5,7 +5,6 @@ import java.math.BigDecimal;
 public class CreatePaymentRequest {
     private Long campaignId;
     private Long apartmentId;
-    private Long recordedById;
     private String receiptNo;
     private BigDecimal amount;
     private String method;
@@ -16,9 +15,6 @@ public class CreatePaymentRequest {
 
     public Long getApartmentId() { return apartmentId; }
     public void setApartmentId(Long apartmentId) { this.apartmentId = apartmentId; }
-
-    public Long getRecordedById() { return recordedById; }
-    public void setRecordedById(Long recordedById) { this.recordedById = recordedById; }
 
     public String getReceiptNo() { return receiptNo; }
     public void setReceiptNo(String receiptNo) { this.receiptNo = receiptNo; }

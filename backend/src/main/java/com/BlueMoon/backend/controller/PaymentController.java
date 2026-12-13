@@ -7,11 +7,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.security.Principal;
 import java.util.Map;
 
 @RestController
 @RequestMapping("/api/payments")
-@CrossOrigin(origins = "*")
 public class PaymentController {
 
     private final PaymentService paymentService;
@@ -21,9 +21,9 @@ public class PaymentController {
     }
 
     @PostMapping
-    public ResponseEntity<?> recordPayment(@RequestBody CreatePaymentRequest request) {
+    public ResponseEntity<?> recordPayment(@RequestBody CreatePaymentRequest request, Principal principal) {
         try {
-            PaymentResponse response = paymentService.recordPayment(request);
+            PaymentResponse response = paymentService.recordPayment(request, principal.getName());
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
         } catch (IllegalArgumentException ex) {
             return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));

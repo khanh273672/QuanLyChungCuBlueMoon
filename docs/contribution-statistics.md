@@ -4,7 +4,7 @@ Trang quản trị ở `/admin/contribution-reports`. Trang đăng nhập ở `/
 
 ## MySQL
 
-`database/bluemoon-test.sql` tạo schema `bluemoon_test` kèm dữ liệu mẫu. Chạy tệp trên máy chưa có schema đó. Nếu đã có schema thử nghiệm theo ERD của nhóm, dùng lại schema hiện có.
+`database/bluemoon-test.sql` tạo schema `bluemoon_test` kèm dữ liệu mẫu và cột `fee_types.pricing_method`. Với schema BlueMoon chung đã có dữ liệu, chọn schema đó và chạy [migration pricing_method](../database/migrations/001-fee-type-pricing-method.sql) trước khi khởi động backend. Migration gán `PER_M2` cho phí dịch vụ và quản lý chưa có cấu hình, giữ các cách tính đã gán trước đó. Nếu chỉ một trong hai loại phí tính theo diện tích theo quy định của nhóm, chỉnh danh sách loại phí trong migration trước khi chạy lần đầu.
 
 Báo cáo yêu cầu một tài khoản trong `users` có `role = 'ADMIN'`, `status = 'ACTIVE'` và mật khẩu được băm bằng BCrypt. Khi nạp dữ liệu lần đầu, có thể tạo mã băm bằng `htpasswd -nBC 12 admin_demo` nếu đã cài công cụ Apache. Lấy chuỗi BCrypt sau dấu hai chấm, đặt vào biến phiên MySQL trước khi chạy tệp trong cùng kết nối.
 
@@ -28,9 +28,22 @@ Trong `backend`, dùng `mvn spring-boot:run` hoặc Maven Wrapper. Trong `fronte
 
 ## Phiên đăng nhập
 
-Đăng nhập một lần ở `/login`. Backend giữ phiên, trình duyệt gửi cookie `JSESSIONID` với các yêu cầu cùng nguồn. Báo cáo, API thu phí và kích hoạt tài khoản yêu cầu quyền `ADMIN`.
+Đăng nhập một lần ở `/login`. Backend giữ phiên, trình duyệt gửi cookie `JSESSIONID` với các yêu cầu cùng nguồn. API loại phí, đợt thu, thu phí, báo cáo và kích hoạt tài khoản yêu cầu quyền `ADMIN`.
 
 Khi gọi API trực tiếp, lấy `headerName` và `token` từ `GET /api/auth/csrf`, rồi gửi token trong header tương ứng khi đăng ký, đăng nhập, đăng xuất hoặc gửi yêu cầu thay đổi dữ liệu. Giữ cookie giữa các lần gọi và lấy token mới sau đăng nhập. `POST /api/auth/logout` kết thúc phiên.
+
+## API đợt thu và thanh toán
+
+| Yêu cầu | Kết quả |
+| --- | --- |
+| `GET /api/fee-types`, `POST /api/fee-types` | Xem hoặc tạo loại phí. `pricingMethod` nhận `PER_APARTMENT` hoặc `PER_M2`. |
+| `GET /api/fee-campaigns`, `POST /api/fee-campaigns` | Xem hoặc tạo đợt thu. Gửi `feeTypeId`, `name`, `startDate` và các thông tin phân bổ nếu có. Đợt mới ở trạng thái `OPEN`. |
+| `GET /api/fee-campaigns/{id}/charges` | Xem các khoản phải thu theo căn hộ. Phí bắt buộc tạo khoản trước, đóng góp tự nguyện tạo khoản khi ghi nhận lần đầu. |
+| `POST /api/payments` | Ghi nhận khoản thu `PENDING` bằng `campaignId`, `apartmentId`, `receiptNo`, `amount` và `method`. |
+| `PATCH /api/payments/{id}/confirm` | Xác nhận khoản đang chờ. Báo cáo bắt đầu tính khoản thu từ lúc xác nhận. |
+| `PATCH /api/fee-campaigns/{id}/status` | Gửi trạng thái `CLOSED` để đóng đợt đang mở. |
+
+Backend lấy người tạo đợt và người ghi nhận khoản thu từ phiên. Chỉ đợt `OPEN` nhận khoản mới. Đợt `CLOSED` vẫn cho xác nhận khoản đã ghi nhận, còn đợt `DRAFT` chỉ dùng để đọc. API xác nhận từ chối khoản `VOID`.
 
 ## Kiểm tra kết quả
 

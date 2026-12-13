@@ -10,19 +10,24 @@ public class FeeType {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 150)
     private String name;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String category;
+    private FeeCategory category;
 
-    @Column(name = "unit_price", precision = 18, scale = 2)
+    @Column(name = "unit_price", precision = 18, scale = 4)
     private BigDecimal unitPrice;
 
     @Column(name = "is_mandatory", nullable = false)
     private Boolean isMandatory;
 
-    @Column(columnDefinition = "TEXT")
+    @Enumerated(EnumType.STRING)
+    @Column(name = "pricing_method", nullable = false)
+    private PricingMethod pricingMethod = PricingMethod.PER_APARTMENT;
+
+    @Column(nullable = false, length = 500)
     private String description;
 
     public Long getId() { return id; }
@@ -31,14 +36,17 @@ public class FeeType {
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
 
-    public String getCategory() { return category; }
-    public void setCategory(String category) { this.category = category; }
+    public FeeCategory getCategory() { return category; }
+    public void setCategory(FeeCategory category) { this.category = category; }
 
     public BigDecimal getUnitPrice() { return unitPrice; }
     public void setUnitPrice(BigDecimal unitPrice) { this.unitPrice = unitPrice; }
 
     public Boolean getIsMandatory() { return isMandatory; }
     public void setIsMandatory(Boolean isMandatory) { this.isMandatory = isMandatory; }
+
+    public PricingMethod getPricingMethod() { return pricingMethod; }
+    public void setPricingMethod(PricingMethod pricingMethod) { this.pricingMethod = pricingMethod; }
 
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }

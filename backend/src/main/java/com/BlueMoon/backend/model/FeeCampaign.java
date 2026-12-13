@@ -18,7 +18,7 @@ public class FeeCampaign {
     @JoinColumn(name = "created_by", nullable = false)
     private User createdBy;
 
-    @Column(nullable = false)
+    @Column(nullable = false, length = 180)
     private String name;
 
     @Column(name = "start_date", nullable = false)
@@ -27,8 +27,9 @@ public class FeeCampaign {
     @Column(name = "end_date")
     private LocalDate endDate;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String status;
+    private CampaignStatus status;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
@@ -48,6 +49,6 @@ public class FeeCampaign {
     public LocalDate getEndDate() { return endDate; }
     public void setEndDate(LocalDate endDate) { this.endDate = endDate; }
 
-    public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public CampaignStatus getStatus() { return status; }
+    public void setStatus(CampaignStatus status) { this.status = status; }
 }
