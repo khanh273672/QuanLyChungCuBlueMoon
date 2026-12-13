@@ -22,7 +22,7 @@ Backend dùng Java 17, Spring Boot, Spring Security và Maven Wrapper. Frontend 
 2. Nạp tệp tạo schema và tệp dữ liệu trình diễn bằng [hướng dẫn cài đặt và khởi tạo demo](docs/demo.md#2-khởi-tạo-dữ-liệu-demo).
 3. Khởi động backend trên cổng 8080 và frontend trên cổng 5173, rồi mở [BlueMoon trên máy chạy demo](http://localhost:5173/login). [Lệnh chạy backend và frontend](docs/demo.md#3-khởi-động-ứng-dụng)
 
-Trang demo có tài khoản Ban quản trị và cư dân A102. Kịch bản đi từ khoản đã ghi nhận tới báo cáo cập nhật ngay sau khi xác nhận. [Tài khoản và kịch bản trình bày](docs/demo.md#4-tài-khoản-và-kịch-bản-trình-bày)
+Trang demo có tài khoản Ban quản trị và cư dân A102. [Tài khoản đăng nhập demo](docs/demo.md#4-tài-khoản-demo)
 
 ## Tài liệu bàn giao
 

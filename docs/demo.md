@@ -68,7 +68,7 @@ npm run dev -- --strictPort
 
 Mở [trang đăng nhập](http://localhost:5173/login). Vite chuyển tiếp `/api` sang backend trên cổng 8080. Nếu cổng 5173 hoặc 8080 đang bận, kiểm tra tiến trình đang dùng cổng trước khi khởi động.
 
-## 4. Tài khoản và kịch bản trình bày
+## 4. Tài khoản demo
 
 Các tài khoản này dành cho schema mẫu trên máy chạy demo. Mật khẩu ứng dụng tách riêng với mật khẩu MySQL.
 
@@ -76,21 +76,6 @@ Các tài khoản này dành cho schema mẫu trên máy chạy demo. Mật kh�
 | --- | --- | --- |
 | Ban quản trị | `admin_demo` | `BlueMoonDemo2026!` |
 | Cư dân căn A102 | `cudan_demo` | `BlueMoonResident2026!` |
-
-### Xác nhận khoản nộp cư dân đã gửi
-
-1. Đăng nhập Ban quản trị và chọn [đợt **Demo · Tiền điện tháng 12**](http://localhost:5173/admin/fee-campaigns?campaignId=7). Căn A102 có khoản **50.000 ₫** chờ xác nhận, mã giao dịch `BANK-DEMO-ELECTRIC-A102`.
-2. Bấm **Đối chiếu**, rồi **Đã đối chiếu, xác nhận**.
-3. Mở **Xem thống kê đợt này**. Tổng phải thu là **540.000 ₫**. Số đã thu tăng từ **260.000 ₫ lên 310.000 ₫**, số còn phải thu giảm từ **280.000 ₫ xuống 230.000 ₫**.
-
-### Thử từ phía cư dân
-
-1. Đăng nhập `cudan_demo`. Trong **Phí căn hộ**, chọn **Nộp phí** ở đợt **Tiền nước tháng 12**, nhập **40.000 ₫** và một mã giao dịch mẫu mới.
-2. Đăng xuất, đăng nhập Ban quản trị rồi mở [đợt tiền nước](http://localhost:5173/admin/fee-campaigns?campaignId=6) để đối chiếu và xác nhận. Báo cáo sẽ hiển thị đã thu **40.000 ₫** và còn phải thu **55.000 ₫** trên tổng **95.000 ₫**.
-
-### Trình bày thống kê đóng góp tự nguyện
-
-Mở [Quỹ vì người nghèo tháng 12](http://localhost:5173/admin/contribution-reports?campaignId=1). Với dữ liệu mới nạp, tổng đã thu là **350.000 ₫**, từ **2 căn hộ** qua **3 lượt đóng**. Lọc riêng ngày **04/12/2026** cho kết quả **50.000 ₫**, **1 căn hộ**, **1 lượt đóng**. Các bước xác nhận làm thay đổi dữ liệu theo thời gian. Các con số trên là mốc để đối chiếu khi vừa nạp mẫu.
 
 ## 5. Nâng cấp database đã có
 
