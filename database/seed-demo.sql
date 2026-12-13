@@ -8,7 +8,9 @@ INSERT INTO users (id, username, password, full_name, email, phone, role, status
  'Cư dân mẫu A102', 'cudan-a102-demo@example.test', '0900000102', 'RESIDENT', 'ACTIVE', 2);
 
 INSERT INTO fee_types (id, name, category, unit_price, is_mandatory, pricing_method, description) VALUES
-(5, 'Thu hộ tiền điện', 'ELECTRICITY', 180000, TRUE, 'PER_APARTMENT', 'Dữ liệu tháng 12 cho buổi demo');
+(5, 'Thu hộ tiền điện', 'ELECTRICITY', 180000, TRUE, 'PER_APARTMENT', 'Dữ liệu tháng 12 cho buổi demo'),
+(6, 'Phí gửi ô tô', 'CAR_PARKING', 800000, TRUE, 'PER_APARTMENT', 'Dùng khi lập phí gửi ô tô theo tháng'),
+(7, 'Thu hộ Internet', 'INTERNET', NULL, TRUE, 'PER_APARTMENT', 'Theo thông báo của đơn vị cung cấp');
 
 INSERT INTO fee_campaigns (id, fee_type_id, created_by, name, start_date, end_date, status) VALUES
 (7, 5, 1, 'Demo · Tiền điện tháng 12', '2026-12-01', '2026-12-31', 'OPEN');

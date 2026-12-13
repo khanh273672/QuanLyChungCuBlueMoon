@@ -56,6 +56,7 @@ erDiagram
         bigint id PK
         bigint apartment_id FK
         varchar license_plate
+        varchar plate_key "Biển số chuẩn hóa từ license_plate"
         enum vehicle_type
         date registered_date
         date unregistered_date "Tùy chọn"
@@ -124,6 +125,8 @@ erDiagram
         decimal amount
         varchar provider_name "Tùy chọn"
         varchar provider_ref "Tùy chọn"
+        date billing_month "Ngày đầu kỳ của chi tiết v2"
+        varchar billing_category "Nhóm phí của chi tiết v2"
     }
     notifications {
         bigint id PK
@@ -157,5 +160,6 @@ erDiagram
 | Tạo đợt thu | `fee_types` xác định tính chất và cách tính. Tạo `fee_campaigns` trạng thái `OPEN`. Phí bắt buộc tạo `apartment_charges` cho các căn áp dụng. Với đóng góp tự nguyện, tạo khoản theo căn khi ghi nhận lần đầu nếu chưa có. |
 | Nộp và xác nhận | Mỗi lần nộp tạo `payments` trạng thái `PENDING`. Xác nhận chuyển thành `CONFIRMED` và ghi `paid_at`. Từ chối khoản chờ do cư dân gửi hoặc hủy khoản ghi nhầm của Ban quản trị chuyển biên nhận sang `VOID`. Đợt `CLOSED` vẫn xử lý được các khoản đã ghi nhận. |
 | Thống kê | Nối `fee_campaigns` → `apartment_charges` → `payments` rồi nhóm theo `apartments`. Báo cáo chỉ cộng tiền `CONFIRMED`. Báo cáo đóng góp lọc theo `paid_at`. Báo cáo phí bắt buộc tính khoản còn phải thu theo từng căn. |
+| Phí theo tháng | Tạo một `charge_items` cho mỗi xe hoặc hóa đơn, cộng các dòng theo căn vào `apartment_charges`. Một đăng ký xe chỉ được tính một lần mỗi kỳ. Mã hóa đơn duy nhất theo kỳ, nhóm phí và nhà cung cấp. |
 
 Xem [hướng dẫn demo](demo.md) để theo dõi các luồng với dữ liệu mẫu.

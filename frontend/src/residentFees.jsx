@@ -27,6 +27,11 @@ function Charges({ charges, onPay }) {
               <th scope="row">
                 {charge.campaign}
                 {charge.dueDate && <span className={styles.category}>Hạn {reportDateLabel(charge.dueDate)}</span>}
+                {charge.billingItems?.map(item => (
+                  <span className={styles.category} key={item.id}>
+                    {item.plate ?? `${item.providerName} · ${item.providerRef}`} · {amount(item.amount)}
+                  </span>
+                ))}
               </th>
               <td className={styles.money}>{amount(charge.due)}</td>
               <td className={styles.money}>{amount(charge.received)}</td>

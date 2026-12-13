@@ -43,10 +43,14 @@ CREATE TABLE vehicles (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     apartment_id BIGINT NOT NULL,
     license_plate VARCHAR(32) NOT NULL,
+    plate_key VARCHAR(32) GENERATED ALWAYS AS (
+        UPPER(REPLACE(REPLACE(REPLACE(license_plate, '-', ''), '.', ''), ' ', ''))
+    ) STORED,
     vehicle_type ENUM('MOTORBIKE','CAR') NOT NULL,
     registered_date DATE NOT NULL,
     unregistered_date DATE,
     CHECK (unregistered_date IS NULL OR unregistered_date >= registered_date),
+    INDEX vehicle_plate_period (plate_key, registered_date),
     FOREIGN KEY (apartment_id) REFERENCES apartments(id)
 ) ENGINE=InnoDB;
 
@@ -140,6 +144,10 @@ CREATE TABLE charge_items (
     amount DECIMAL(18,0) NOT NULL CHECK (amount >= 0),
     provider_name VARCHAR(160),
     provider_ref VARCHAR(120),
+    billing_month DATE,
+    billing_category VARCHAR(32),
+    UNIQUE KEY uq_monthly_vehicle (vehicle_id, billing_month),
+    UNIQUE KEY uq_monthly_invoice (billing_month, billing_category, provider_name, provider_ref),
     CHECK (quantity IS NULL OR quantity > 0),
     CHECK (applied_unit_price IS NULL OR applied_unit_price >= 0),
     FOREIGN KEY (charge_id) REFERENCES apartment_charges(id),

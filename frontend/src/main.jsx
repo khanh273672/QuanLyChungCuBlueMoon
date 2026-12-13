@@ -10,8 +10,10 @@ import ResidentLinksPage from './residentLinks.jsx'
 import ResidentFeesPage from './residentFees.jsx'
 import AccountPage from './account.jsx'
 import ResidenceChangesPage from './residenceChanges.jsx'
+import VehiclesPage from './vehicles.jsx'
+import MonthlyBillingPage from './monthlyBilling.jsx'
 import { ApartmentsPage, ResidentsPage } from './directory.jsx'
-import { accountPage, apartmentsPage, campaignPage, feeTypePage, mandatoryFeePage, reportPage, residenceChangesPage, residentFeesPage, residentLinksPage, residentsPage } from './adminRoutes.js'
+import { accountPage, apartmentsPage, campaignPage, feeTypePage, mandatoryFeePage, monthlyBillingPage, reportPage, residenceChangesPage, residentFeesPage, residentLinksPage, residentsPage, vehiclesPage } from './adminRoutes.js'
 
 const path = window.location.pathname.replace(/\/$/, '')
 const Page = {
@@ -23,6 +25,8 @@ const Page = {
   [apartmentsPage]: ApartmentsPage,
   [residentsPage]: ResidentsPage,
   [residenceChangesPage]: ResidenceChangesPage,
+  [vehiclesPage]: VehiclesPage,
+  [monthlyBillingPage]: MonthlyBillingPage,
   [residentFeesPage]: ResidentFeesPage,
   [accountPage]: AccountPage,
 }[path] ?? App

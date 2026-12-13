@@ -15,6 +15,7 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Service
 public class FeeCampaignService {
@@ -39,8 +40,6 @@ public class FeeCampaignService {
     public CampaignResponse create(CampaignRequest r, String username) {
         FeeType type = typeRepo.findByIdForUpdate(r.feeTypeId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy loại khoản thu " + r.feeTypeId()));
-        User creator = userRepo.findByUsername(username)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Tài khoản không tồn tại"));
         validatePeriod(r.startDate(), r.endDate());
 
         List<Apartment> apartments = List.of();
@@ -57,14 +56,7 @@ public class FeeCampaignService {
                     "Đợt đóng góp tự nguyện không tạo khoản trước: bỏ amountDue và apartmentIds");
         }
 
-        FeeCampaign c = new FeeCampaign();
-        c.setFeeType(type);
-        c.setCreatedBy(creator);
-        c.setName(r.name().trim());
-        c.setStartDate(r.startDate());
-        c.setEndDate(r.endDate());
-        c.setStatus(CampaignStatus.OPEN);
-        c = campaignRepo.save(c);
+        FeeCampaign c = openCampaign(type, username, r.name(), r.startDate(), r.endDate());
 
         List<ApartmentCharge> charges = new ArrayList<>();
         for (int i = 0; i < apartments.size(); i++) {
@@ -78,6 +70,19 @@ public class FeeCampaignService {
         chargeRepo.saveAll(charges);
 
         return CampaignResponse.from(c, charges.size());
+    }
+
+    FeeCampaign openCampaign(FeeType type, String username, String name, LocalDate startDate, LocalDate endDate) {
+        User creator = userRepo.findByUsername(username)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Tài khoản không tồn tại"));
+        FeeCampaign campaign = new FeeCampaign();
+        campaign.setFeeType(type);
+        campaign.setCreatedBy(creator);
+        campaign.setName(name.strip());
+        campaign.setStartDate(startDate);
+        campaign.setEndDate(endDate);
+        campaign.setStatus(CampaignStatus.OPEN);
+        return campaignRepo.save(campaign);
     }
 
     @Transactional(readOnly = true)
@@ -107,6 +112,13 @@ public class FeeCampaignService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Chỉ sửa được đợt thu đang mở");
         }
         validatePeriod(request.startDate(), request.endDate());
+        LocalDate dueDate = request.dueDateUpdate() == null ? null : request.dueDateUpdate().date();
+        boolean periodChanged = !Objects.equals(campaign.getStartDate(), request.startDate())
+                || !Objects.equals(campaign.getEndDate(), request.endDate());
+        if ((periodChanged || (dueDate != null && dueDate.isBefore(request.startDate())))
+                && chargeRepo.countMonthlyBillingItems(id) > 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Kỳ đã lập phí được giữ nguyên. Hạn đóng phải từ ngày đầu kỳ.");
+        }
         if (request.dueDateUpdate() != null && !campaign.getFeeType().getIsMandatory()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Đợt đóng góp tự nguyện không có hạn đóng theo căn");
         }
