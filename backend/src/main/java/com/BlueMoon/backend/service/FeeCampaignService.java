@@ -5,12 +5,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import com.BlueMoon.backend.dto.CampaignRequest;
 import com.BlueMoon.backend.dto.CampaignResponse;
+import com.BlueMoon.backend.dto.CampaignUpdateRequest;
 import com.BlueMoon.backend.dto.ChargeResponse;
 import com.BlueMoon.backend.model.*;
 import org.springframework.web.server.ResponseStatusException;
 import com.BlueMoon.backend.repository.*;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,9 +41,7 @@ public class FeeCampaignService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy loại khoản thu " + r.feeTypeId()));
         User creator = userRepo.findByUsername(username)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Tài khoản không tồn tại"));
-        if (r.endDate() != null && r.endDate().isBefore(r.startDate())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu");
-        }
+        validatePeriod(r.startDate(), r.endDate());
 
         List<Apartment> apartments = List.of();
         List<BigDecimal> amounts = List.of();
@@ -100,13 +100,38 @@ public class FeeCampaignService {
                 .map(ChargeResponse::from).toList();
     }
 
+    @Transactional
+    public CampaignResponse update(Long id, CampaignUpdateRequest request) {
+        FeeCampaign campaign = getCampaignForUpdate(id);
+        if (campaign.getStatus() != CampaignStatus.OPEN) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Chỉ sửa được đợt thu đang mở");
+        }
+        validatePeriod(request.startDate(), request.endDate());
+        if (request.dueDateUpdate() != null && !campaign.getFeeType().getIsMandatory()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Đợt đóng góp tự nguyện không có hạn đóng theo căn");
+        }
+
+        campaign.setName(request.name().strip());
+        campaign.setStartDate(request.startDate());
+        campaign.setEndDate(request.endDate());
+        if (request.dueDateUpdate() != null) {
+            chargeRepo.updateDueDate(id, request.dueDateUpdate().date());
+        }
+        return CampaignResponse.from(campaign, chargeRepo.countByCampaignId(id));
+    }
+
+    private static void validatePeriod(LocalDate startDate, LocalDate endDate) {
+        if (endDate != null && endDate.isBefore(startDate)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ngày kết thúc phải sau hoặc bằng ngày bắt đầu");
+        }
+    }
+
     /**
      * Chỉ cho OPEN -> CLOSED. Đợt DRAFT (dữ liệu chung) chỉ để đọc, không đóng/sửa trạng thái qua API này.
      */
     @Transactional
     public CampaignResponse changeStatus(Long id, CampaignStatus target) {
-        FeeCampaign c = campaignRepo.findByIdForUpdate(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đợt thu " + id));
+        FeeCampaign c = getCampaignForUpdate(id);
         if (c.getStatus() != CampaignStatus.OPEN || target != CampaignStatus.CLOSED) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Chỉ chuyển được từ OPEN sang CLOSED");
         }
@@ -133,6 +158,11 @@ public class FeeCampaignService {
 
     private FeeCampaign getCampaign(Long id) {
         return campaignRepo.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đợt thu " + id));
+    }
+
+    private FeeCampaign getCampaignForUpdate(Long id) {
+        return campaignRepo.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Không tìm thấy đợt thu " + id));
     }
 

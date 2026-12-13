@@ -41,6 +41,7 @@ Khi gọi API trực tiếp, lấy `headerName` và `token` từ `GET /api/auth/
 | `GET /api/fee-types`, `POST /api/fee-types`, `PUT /api/fee-types/{id}` | Xem, tạo hoặc sửa loại phí. `pricingMethod` nhận `PER_APARTMENT` hoặc `PER_M2`. |
 | `GET /api/fee-campaigns`, `POST /api/fee-campaigns` | Xem hoặc tạo đợt thu. Gửi `feeTypeId`, `name`, `startDate` và các thông tin phân bổ nếu có. Đợt mới ở trạng thái `OPEN`. |
 | `GET /api/fee-campaigns/{id}/charges` | Xem các khoản phải thu theo căn hộ. Phí bắt buộc tạo khoản trước, đóng góp tự nguyện tạo khoản khi ghi nhận lần đầu. |
+| `PUT /api/fee-campaigns/{id}` | Sửa tên, ngày bắt đầu và ngày kết thúc của đợt đang mở. Với phí bắt buộc, gửi `dueDateUpdate.date` để cập nhật hạn đóng cho các căn trong đợt. |
 | `POST /api/payments` | Ghi nhận khoản thu `PENDING` bằng `campaignId`, `apartmentId`, `receiptNo`, `amount` và `method`. |
 | `GET /api/payments?campaignId={id}` | Xem các biên nhận và trạng thái theo đợt. |
 | `PATCH /api/payments/{id}/confirm` | Xác nhận khoản đang chờ. Báo cáo bắt đầu tính khoản thu từ lúc xác nhận. |
@@ -54,6 +55,8 @@ Gửi lại cùng mã biên nhận với cùng dữ liệu sẽ nhận về kho�
 ## Kiểm tra kết quả
 
 Trong trang **Đợt thu và thu phí**, chọn loại phí và tạo đợt. Chọn căn hộ, nhập số tiền và mã biên nhận, rồi bấm **Ghi nhận khoản thu**. Bấm **Xác nhận** ở dòng biên nhận vừa tạo. Với đợt đóng góp tự nguyện, bấm **Xem thống kê đợt này** để mở đúng báo cáo.
+
+Ở mục **Quản lý đợt thu**, chọn đợt đang mở rồi bấm **Sửa thông tin** để cập nhật tên hoặc ngày. Với phí bắt buộc, chọn **Cập nhật hạn đóng cho các căn trong đợt** để đặt hạn chung hoặc bỏ hạn đóng. Mức phí và biên nhận giữ theo dữ liệu đã ghi. Sau khi bấm **Đóng đợt thu** và xác nhận, đợt ngừng tiếp nhận khoản nộp mới. Các khoản đang chờ vẫn có thể được xác nhận.
 
 Trong mục **Loại phí**, có thể thêm hoặc sửa tên, nhóm, cách tính, đơn giá mặc định và mô tả. Bấm **Tạo đợt với loại phí này** để mở form tạo đợt với loại vừa lưu. Đơn giá mới dùng cho các đợt tạo sau khi lưu. Nhóm của loại phí đã có đợt thu được khóa để giữ quy tắc thu phí và báo cáo hiện có.
 

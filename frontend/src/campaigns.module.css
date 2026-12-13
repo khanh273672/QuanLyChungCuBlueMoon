@@ -97,6 +97,16 @@
 
 .campaignInfo { display: flex; align-items: center; gap: 7px 12px; flex-wrap: wrap; margin: 10px 0 17px; }
 .campaignInfo > span:first-child, .muted { color: var(--muted); font-size: 14px; }
+.campaignControls {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.campaignControls .campaignInfo { margin: 0; }
+.form label.checkOption { display: flex; align-items: center; }
+.paymentHeading { color: var(--ink); font-size: 16px; margin: 0 0 12px; }
 .hint { color: var(--muted); font-size: 13px; font-weight: 500; }
 .badge {
   display: inline-block;
