@@ -6,6 +6,7 @@ export const residentLinksPage = '/admin/resident-links';
 export const apartmentsPage = '/admin/apartments';
 export const residentsPage = '/admin/residents';
 export const residentFeesPage = '/resident/fees';
+export const accountPage = '/account';
 
 export function loginFor(path) {
   return '/login?' + new URLSearchParams({ next: path });

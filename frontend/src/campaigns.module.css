@@ -51,7 +51,6 @@
   font-size: 14px;
 }
 .cardHeading .formActions { align-items: center; }
-.residentHeader { justify-content: space-between; }
 .receipt { overflow-wrap: anywhere; }
 .paymentReview > button { display: block; margin-top: 5px; }
 .cardHeading { display: flex; align-items: baseline; justify-content: space-between; gap: 8px 18px; flex-wrap: wrap; }

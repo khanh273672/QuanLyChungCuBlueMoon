@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import Feedback from './Feedback.jsx';
+import ResidentHeader from './ResidentHeader.jsx';
+import { residentFeesPage } from './adminRoutes.js';
 import { campaignRequest } from './campaignApi.js';
 import { formatReportAmount as amount, reportDateLabel } from './reportPresentation.jsx';
-import { logout } from './session.js';
 import styles from './campaigns.module.css';
 import layout from './report.module.css';
 
@@ -134,8 +135,6 @@ export default function ResidentFeesPage() {
   const [chargeId, setChargeId] = useState(null);
   const [reportedNotice, setReportedNotice] = useState(null);
   const [loadError, setLoadError] = useState('');
-  const [leaving, setLeaving] = useState(false);
-  const [logoutError, setLogoutError] = useState('');
   const selected = data?.charges.find(charge => charge.id === chargeId);
 
   useEffect(() => {
@@ -150,18 +149,6 @@ export default function ResidentFeesPage() {
     return () => request.abort();
   }, [version]);
 
-  async function signOut() {
-    setLeaving(true);
-    setLogoutError('');
-    try {
-      await logout();
-      window.location.replace('/login');
-    } catch (error) {
-      setLogoutError(error.message);
-      setLeaving(false);
-    }
-  }
-
   function sent(receipt) {
     setChargeId(null);
     setReportedNotice(`Đã gửi khoản nộp ${amount(receipt.amount)}. Xem trạng thái trong danh sách khoản nộp đã gửi.`);
@@ -170,14 +157,7 @@ export default function ResidentFeesPage() {
 
   return (
     <main className={layout.page}>
-      <header className={styles.header}>
-        <div className={`${styles.headerBar} ${styles.residentHeader}`}>
-          <span className={styles.brand}>BlueMoon</span>
-          <button className={styles.secondary} type="button" disabled={leaving} onClick={signOut}>Đăng xuất</button>
-        </div>
-        {logoutError && <Feedback notice={{ error: true, message: logoutError }} />}
-        <h1>{data?.apartmentCode ? `Phí căn hộ ${data.apartmentCode}` : 'Phí căn hộ'}</h1>
-      </header>
+      <ResidentHeader title={data?.apartmentCode ? `Phí căn hộ ${data.apartmentCode}` : 'Phí căn hộ'} current={residentFeesPage} />
       <div className={styles.workspace}>
         <section className={styles.card} aria-labelledby="resident-charges">
           <div className={styles.cardHeading}>

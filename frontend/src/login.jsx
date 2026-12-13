@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { requestWithCsrf } from "./session.js";
-import { apartmentsPage, campaignPage, feeTypePage, mandatoryFeePage, reportPage, residentFeesPage, residentLinksPage, residentsPage } from "./adminRoutes.js";
+import { accountPage, apartmentsPage, campaignPage, feeTypePage, mandatoryFeePage, reportPage, residentFeesPage, residentLinksPage, residentsPage } from "./adminRoutes.js";
 import "./app.css";
 
 function Login({ onNavigate }) {
@@ -12,6 +12,7 @@ function Login({ onNavigate }) {
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const loginParams = new URLSearchParams(window.location.search);
 
   const goTo = (path) => {
     window.history.pushState({}, "", path);
@@ -63,14 +64,14 @@ function Login({ onNavigate }) {
         return;
       }
 
+      const next = loginParams.get("next");
       if (data?.role === "ADMIN") {
-        const next = new URLSearchParams(window.location.search).get("next");
-        const adminPages = [feeTypePage, mandatoryFeePage, reportPage, residentLinksPage, apartmentsPage, residentsPage];
+        const adminPages = [feeTypePage, mandatoryFeePage, reportPage, residentLinksPage, apartmentsPage, residentsPage, accountPage];
         window.location.replace(adminPages.includes(next) ? next : campaignPage);
         return;
       }
       if (data?.role === "RESIDENT") {
-        window.location.replace(residentFeesPage);
+        window.location.replace(next === accountPage ? accountPage : residentFeesPage);
         return;
       }
       setMessage("Tài khoản chưa được cấp vai trò sử dụng.");
@@ -109,6 +110,9 @@ function Login({ onNavigate }) {
             <h2>Đăng nhập</h2>
             <p>Nhập thông tin tài khoản để truy cập hệ thống.</p>
           </div>
+          {loginParams.get("passwordChanged") === "1" && (
+            <div className="message success" role="status">Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.</div>
+          )}
 
           <form onSubmit={handleSubmit}>
             <div className="input-group">
