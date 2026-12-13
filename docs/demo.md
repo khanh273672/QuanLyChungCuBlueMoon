@@ -79,6 +79,14 @@ Các tài khoản này dành cho schema mẫu trên máy chạy demo. Mật kh�
 
 ## 5. Nâng cấp database đã có
 
-Chọn đúng schema hiện có và chạy lần lượt [migration cách tính phí](../database/migrations/001-fee-type-pricing-method.sql), [migration số điện thoại duy nhất](../database/migrations/002-unique-user-phone.sql) và [migration lưu mã giao dịch của biên nhận đã hủy](../database/migrations/003-voided-payment-reference.sql) trước khi khởi động phiên bản mới. Có thể dùng `--database=TÊN_SCHEMA --execute="SOURCE đường/dẫn/tệp.sql"` như bước nạp ở trên. Nếu migration số điện thoại báo trùng, đối chiếu các tài khoản trùng số trước khi chạy lại.
+Dừng backend rồi chạy lệnh sau trong PowerShell tại thư mục gốc của repo. Thay `bluemoon_test` bằng tên database đang dùng và nhập mật khẩu MySQL khi được hỏi.
+
+```powershell
+.\database\upgrade.ps1 -Database bluemoon_test
+```
+
+Script chạy các migration theo thứ tự. Dùng `-Port`, `-DatabaseHost` hoặc `-User` nếu kết nối khác mặc định. Nếu PowerShell chưa tìm thấy `mysql`, dùng `-MysqlPath` với đường dẫn đầy đủ đến `mysql.exe`. Nếu đã dùng `mysql_config_editor` để lưu mật khẩu, có thể thêm `-LoginPath` với tên cấu hình đã lưu. Khởi động backend sau khi script báo nâng cấp thành công.
+
+Trên macOS hoặc Linux, chạy lần lượt [migration cách tính phí](../database/migrations/001-fee-type-pricing-method.sql), [migration số điện thoại duy nhất](../database/migrations/002-unique-user-phone.sql) và [migration lưu mã giao dịch của biên nhận đã hủy](../database/migrations/003-voided-payment-reference.sql) bằng `mysql --database=TÊN_SCHEMA --execute="SOURCE đường/dẫn/tệp.sql"`. Nếu migration số điện thoại báo trùng, đối chiếu các tài khoản trùng số trước khi chạy lại. Database mới tạo theo mục 2 đã có cấu trúc mới nhất.
 
 Để chạy kiểm tra sau khi cài, dùng `.\mvnw.cmd verify` trên PowerShell hoặc `sh ./mvnw verify` trên macOS và Linux trong thư mục `backend` với cùng cấu hình MySQL. Trong `frontend`, chạy `npm run lint` và `npm run build`.
