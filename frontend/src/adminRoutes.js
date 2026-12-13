@@ -2,6 +2,8 @@ export const campaignPage = '/admin/fee-campaigns';
 export const feeTypePage = '/admin/fee-types';
 export const reportPage = '/admin/contribution-reports';
 export const mandatoryFeePage = '/admin/mandatory-fee-reports';
+export const residentLinksPage = '/admin/resident-links';
+export const residentFeesPage = '/resident/fees';
 
 export function loginFor(path) {
   return '/login?' + new URLSearchParams({ next: path });

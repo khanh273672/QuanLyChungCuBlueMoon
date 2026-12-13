@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { logout, requestWithCsrf } from "./session.js";
-import { campaignPage, feeTypePage, mandatoryFeePage, reportPage } from "./adminRoutes.js";
+import { requestWithCsrf } from "./session.js";
+import { campaignPage, feeTypePage, mandatoryFeePage, reportPage, residentFeesPage, residentLinksPage } from "./adminRoutes.js";
 import "./app.css";
 
 function Login({ onNavigate }) {
@@ -11,21 +11,7 @@ function Login({ onNavigate }) {
 
   const [showPassword, setShowPassword] = useState(false);
   const [message, setMessage] = useState("");
-  const [signedIn, setSignedIn] = useState(false);
   const [loading, setLoading] = useState(false);
-
-  const handleLogout = async () => {
-    setMessage("");
-    setLoading(true);
-    try {
-      await logout();
-      setSignedIn(false);
-    } catch {
-      setMessage("Không thể đăng xuất. Vui lòng thử lại.");
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const goTo = (path) => {
     window.history.pushState({}, "", path);
@@ -79,12 +65,14 @@ function Login({ onNavigate }) {
 
       if (data?.role === "ADMIN") {
         const next = new URLSearchParams(window.location.search).get("next");
-        window.location.replace([feeTypePage, mandatoryFeePage, reportPage].includes(next) ? next : campaignPage);
+        window.location.replace([feeTypePage, mandatoryFeePage, reportPage, residentLinksPage].includes(next) ? next : campaignPage);
         return;
       }
-
-      setForm({ username: "", password: "" });
-      setSignedIn(true);
+      if (data?.role === "RESIDENT") {
+        window.location.replace(residentFeesPage);
+        return;
+      }
+      setMessage("Tài khoản chưa được cấp vai trò sử dụng.");
     } catch (err) {
       setMessage(
         "Không thể kết nối tới Backend (kiểm tra server :8080, CORS hoặc mạng)."
@@ -121,16 +109,7 @@ function Login({ onNavigate }) {
             <p>Nhập thông tin tài khoản để truy cập hệ thống.</p>
           </div>
 
-          {signedIn && (
-            <div>
-              <div className="message success" role="status">Đăng nhập thành công!</div>
-              {message && <div className="message error" role="alert">{message}</div>}
-              <button type="button" className="submit-btn" disabled={loading} onClick={handleLogout}>
-                ĐĂNG XUẤT
-              </button>
-            </div>
-          )}
-          <form onSubmit={handleSubmit} hidden={signedIn}>
+          <form onSubmit={handleSubmit}>
             <div className="input-group">
               <label>Tên đăng nhập</label>
               <input

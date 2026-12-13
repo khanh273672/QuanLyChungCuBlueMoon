@@ -6,7 +6,9 @@ import ContributionPage from './contributionReport.jsx'
 import CampaignPage from './campaigns.jsx'
 import FeeTypePage from './feeTypes.jsx'
 import MandatoryFeeReportPage from './mandatoryFeeReport.jsx'
-import { campaignPage, feeTypePage, mandatoryFeePage, reportPage } from './adminRoutes.js'
+import ResidentLinksPage from './residentLinks.jsx'
+import ResidentFeesPage from './residentFees.jsx'
+import { campaignPage, feeTypePage, mandatoryFeePage, reportPage, residentFeesPage, residentLinksPage } from './adminRoutes.js'
 
 const path = window.location.pathname.replace(/\/$/, '')
 const Page = {
@@ -14,6 +16,8 @@ const Page = {
   [feeTypePage]: FeeTypePage,
   [reportPage]: ContributionPage,
   [mandatoryFeePage]: MandatoryFeeReportPage,
+  [residentLinksPage]: ResidentLinksPage,
+  [residentFeesPage]: ResidentFeesPage,
 }[path] ?? App
 
 createRoot(document.getElementById('root')).render(
