@@ -4,29 +4,9 @@ Trang đăng nhập ở `/login` và trang đăng ký ở `/register`. Sau khi �
 
 Mục **Thống kê phí bắt buộc** ở `/admin/mandatory-fee-reports` hiển thị tổng phải thu, số đã xác nhận và số còn phải thu theo đợt và theo căn. Tiền đóng vượt của một căn không bù khoản còn thiếu của căn khác. Có thể mở trực tiếp báo cáo từ **Xem thống kê đợt này** trong màn hình thu phí.
 
-## MySQL
+## Cài đặt và khởi động
 
-`database/bluemoon-test.sql` tạo schema `bluemoon_test` kèm dữ liệu mẫu và cột `fee_types.pricing_method`. Với schema BlueMoon chung đã có dữ liệu, chọn schema đó và chạy [migration pricing_method](../database/migrations/001-fee-type-pricing-method.sql) trước khi khởi động backend. Migration gán `PER_M2` cho phí dịch vụ và quản lý chưa có cấu hình, giữ các cách tính đã gán trước đó. Nếu chỉ một trong hai loại phí tính theo diện tích theo quy định của nhóm, chỉnh danh sách loại phí trong migration trước khi chạy lần đầu.
-
-Báo cáo yêu cầu một tài khoản trong `users` có `role = 'ADMIN'`, `status = 'ACTIVE'` và mật khẩu được băm bằng BCrypt. Khi nạp dữ liệu lần đầu, có thể tạo mã băm bằng `htpasswd -nBC 12 admin_demo` nếu đã cài công cụ Apache. Lấy chuỗi BCrypt sau dấu hai chấm, đặt vào biến phiên MySQL trước khi chạy tệp trong cùng kết nối.
-
-```sql
-SET @bluemoon_admin_hash = '<chuỗi BCrypt của mật khẩu quản trị thử nghiệm>';
-SOURCE database/bluemoon-test.sql
-```
-
-## Khởi động
-
-Đặt các biến môi trường sau cho backend. Điều chỉnh cổng MySQL và tài khoản theo máy đang chạy.
-
-```
-SPRING_DATASOURCE_URL=jdbc:mysql://127.0.0.1:3306/bluemoon_test
-SPRING_DATASOURCE_USERNAME=<tài khoản MySQL>
-SPRING_DATASOURCE_PASSWORD=<mật khẩu MySQL>
-SPRING_JPA_HIBERNATE_DDL_AUTO=validate
-```
-
-Trong `backend`, dùng `mvn spring-boot:run` hoặc Maven Wrapper. Trong `frontend`, chạy `npm install` và `npm run dev`. Vite chuyển tiếp `/api` đến backend ở cổng 8080. Khi triển khai frontend đã build, cấu hình cùng nguồn cho `/api` và phục vụ `index.html` cho đường dẫn trang React. Dùng HTTPS và đặt `SERVER_SERVLET_SESSION_COOKIE_SECURE=true` khi triển khai.
+Xem [hướng dẫn cài đặt, nạp dữ liệu và chạy demo](demo.md). Khi triển khai frontend đã build, cấu hình cùng nguồn cho `/api` và phục vụ `index.html` cho đường dẫn trang React. Dùng HTTPS và đặt `SERVER_SERVLET_SESSION_COOKIE_SECURE=true` khi triển khai.
 
 ## Phiên đăng nhập
 
@@ -35,8 +15,6 @@ Trong `backend`, dùng `mvn spring-boot:run` hoặc Maven Wrapper. Trong `fronte
 Khi gọi API trực tiếp, lấy `headerName` và `token` từ `GET /api/auth/csrf`, rồi gửi token trong header tương ứng khi đăng ký, đăng nhập, đăng xuất hoặc gửi yêu cầu thay đổi dữ liệu. Giữ cookie giữa các lần gọi và lấy token mới sau đăng nhập. `POST /api/auth/logout` kết thúc phiên.
 
 Trang **Tài khoản** cho cư dân và Ban quản trị cập nhật họ tên, email và số điện thoại. Đổi email hoặc mật khẩu cần xác minh bằng mật khẩu hiện tại. Sau khi đổi mật khẩu, các phiên cũ hết hiệu lực và người dùng đăng nhập lại bằng mật khẩu mới.
-
-Với database đã tạo trước tính năng này, chạy `database/migrations/002-unique-user-phone.sql` trong schema BlueMoon để bảo đảm mỗi số điện thoại thuộc một tài khoản. Nếu migration báo trùng, đối chiếu các tài khoản trùng số trước khi chạy lại.
 
 ## API đợt thu và thanh toán
 

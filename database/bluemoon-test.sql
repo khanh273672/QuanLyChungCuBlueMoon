@@ -1,4 +1,4 @@
--- BlueMoon | MySQL 8.0.16+ | Cơ sở dữ liệu thử nghiệm theo BlueMoon-ERD.md.
+-- BlueMoon | MySQL 8.0.16+ | Cơ sở dữ liệu thử nghiệm theo docs/erd.md.
 -- Chạy toàn bộ tệp bằng MySQL ở chế độ batch, dừng khi gặp lỗi.
 -- Tệp tạo schema mới; mỗi bảng có khóa chính, bảng nghiệp vụ dùng InnoDB.
 CREATE DATABASE bluemoon_test CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
