@@ -28,11 +28,14 @@ Trang **Tài khoản** cho cư dân và Ban quản trị cập nhật họ tên,
 | `GET /api/payments?campaignId={id}` | Xem các biên nhận và trạng thái theo đợt. |
 | `PATCH /api/payments/{id}/confirm` | Xác nhận khoản đang chờ. Báo cáo bắt đầu tính khoản thu từ lúc xác nhận. |
 | `PATCH /api/payments/{id}/reject` | Ban quản trị từ chối khoản đang chờ do cư dân gửi. Biên nhận chuyển sang `VOID` và giải phóng số tiền đang giữ. |
+| `PATCH /api/payments/{id}/void` | Ban quản trị hủy khoản do Ban quản trị ghi nhầm, kể cả khi khoản đó đã được xác nhận. Biên nhận chuyển sang `VOID` và giữ trong lịch sử. |
 | `PATCH /api/fee-campaigns/{id}/status` | Gửi trạng thái `CLOSED` để đóng đợt đang mở. |
 
-Backend lấy người tạo đợt và người ghi nhận khoản thu từ phiên. Chỉ đợt `OPEN` nhận khoản mới. Đợt `CLOSED` vẫn cho xác nhận khoản đã ghi nhận, còn đợt `DRAFT` chỉ dùng để đọc. API xác nhận từ chối khoản `VOID`.
+Backend lấy người tạo đợt và người ghi nhận khoản thu từ phiên. Chỉ đợt `OPEN` nhận khoản mới. Đợt `CLOSED` vẫn cho xác nhận hoặc hủy khoản đã ghi nhận, còn đợt `DRAFT` chỉ dùng để đọc. API xác nhận từ chối khoản `VOID`.
 
-Gửi lại cùng mã biên nhận với cùng dữ liệu sẽ nhận về khoản đã lưu. Nếu đợt, căn hộ, số tiền, phương thức hoặc mã giao dịch thay đổi, API trả `409 Conflict`. Số tiền ghi nhận dùng đơn vị đồng nguyên.
+Trên trang **Đợt thu và thu phí**, chọn **Hủy ghi nhận** ở biên nhận do Ban quản trị nhập nhầm rồi chọn **Xác nhận hủy**. Khoản chờ được giải phóng khỏi hạn mức thu. Nếu đã xác nhận, số đã thu giảm đúng bằng số tiền hủy. Để ghi nhận lại sau khi sửa, dùng mã biên nhận mới. Có thể dùng lại mã giao dịch cũ của khoản Ban quản trị đã hủy.
+
+Gửi lại cùng mã biên nhận với cùng dữ liệu sẽ nhận về khoản đã lưu. Nếu đợt, căn hộ, số tiền, phương thức hoặc mã giao dịch thay đổi, API trả `409 Conflict`. Dùng một mã giao dịch đang hoạt động trên biên nhận mới cũng trả `409 Conflict`. Số tiền ghi nhận dùng đơn vị đồng nguyên.
 
 ## Kiểm tra kết quả
 

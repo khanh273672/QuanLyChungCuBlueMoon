@@ -37,6 +37,9 @@ public class Payment {
     @Column(name = "transaction_ref", unique = true)
     private String transactionRef;
 
+    @Column(name = "voided_transaction_ref", length = 120)
+    private String voidedTransactionRef;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -63,4 +66,14 @@ public class Payment {
 
     public String getTransactionRef() { return transactionRef; }
     public void setTransactionRef(String transactionRef) { this.transactionRef = transactionRef; }
+
+    public String getOriginalTransactionRef() {
+        return voidedTransactionRef == null ? transactionRef : voidedTransactionRef;
+    }
+
+    public void voidAdminEntry() {
+        status = "VOID";
+        voidedTransactionRef = transactionRef;
+        transactionRef = null;
+    }
 }

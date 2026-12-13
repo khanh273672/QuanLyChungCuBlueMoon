@@ -111,6 +111,7 @@ CREATE TABLE payments (
     method ENUM('CASH','TRANSFER') NOT NULL,
     status ENUM('PENDING','CONFIRMED','VOID') NOT NULL DEFAULT 'PENDING',
     transaction_ref VARCHAR(120) UNIQUE,
+    voided_transaction_ref VARCHAR(120),
     CHECK (status <> 'CONFIRMED' OR paid_at IS NOT NULL),
     INDEX payment_report (charge_id, status, paid_at),
     FOREIGN KEY (charge_id) REFERENCES apartment_charges(id),

@@ -8,6 +8,6 @@ public record PaymentListItem(Long id, String receiptNo, String apartmentCode, S
         return new PaymentListItem(payment.getId(), payment.getReceiptNo(),
                 payment.getCharge().getApartment().getApartmentCode(), payment.getAmount().toPlainString(),
                 payment.getMethod(), payment.getStatus(), "RESIDENT".equals(payment.getRecordedBy().getRole()),
-                payment.getTransactionRef());
+                payment.getOriginalTransactionRef());
     }
 }
