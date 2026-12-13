@@ -134,17 +134,24 @@ public class PaymentService {
 
     @Transactional(readOnly = true)
     public Optional<PaymentResponse> findRecordedPayment(CreatePaymentRequest request) {
-        return paymentRepository.findByReceiptNo(request.getReceiptNo().trim()).map(payment -> {
+        String transactionRef = normalizeTransactionRef(request.getTransactionRef());
+        // Read the reference first so a concurrent retry can still return the original receipt.
+        boolean referenceInUse = transactionRef != null && paymentRepository.existsByTransactionRef(transactionRef);
+        var existingPayment = paymentRepository.findByReceiptNo(request.getReceiptNo().trim()).map(payment -> {
             ApartmentCharge charge = payment.getCharge();
             if (!Objects.equals(charge.getCampaign().getId(), request.getCampaignId())
                     || !Objects.equals(charge.getApartment().getId(), request.getApartmentId())
                     || payment.getAmount().compareTo(request.getAmount()) != 0
                     || !payment.getMethod().equalsIgnoreCase(request.getMethod().trim())
-                    || !Objects.equals(payment.getOriginalTransactionRef(), normalizeTransactionRef(request.getTransactionRef()))) {
+                    || !Objects.equals(payment.getOriginalTransactionRef(), transactionRef)) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "Mã biên nhận đã được dùng cho khoản thu khác");
             }
             return toResponse(payment);
         });
+        if (existingPayment.isEmpty() && referenceInUse) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Mã giao dịch đã được sử dụng");
+        }
+        return existingPayment;
     }
 
     private String normalizeTransactionRef(String reference) {

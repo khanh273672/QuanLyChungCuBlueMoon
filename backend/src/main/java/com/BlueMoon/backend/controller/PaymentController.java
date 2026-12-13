@@ -35,8 +35,8 @@ public class PaymentController {
             PaymentResponse response = paymentService.recordPayment(request, principal.getName());
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
         } catch (DataIntegrityViolationException ex) {
-            // A concurrent request for another campaign can win the unique receipt constraint.
-            // Check the persisted receipt after the insert transaction has rolled back.
+            // A concurrent request can claim the receipt number or transaction reference first.
+            // Resolve the conflict after the insert transaction has rolled back.
             PaymentResponse response = paymentService.findRecordedPayment(request).orElseThrow(() -> ex);
             return ResponseEntity.status(HttpStatus.CREATED).body(response);
         } catch (IllegalArgumentException ex) {

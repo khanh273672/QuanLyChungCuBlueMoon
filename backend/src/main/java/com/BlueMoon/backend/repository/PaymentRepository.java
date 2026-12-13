@@ -14,6 +14,7 @@ import java.util.Optional;
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Optional<Payment> findByReceiptNo(String receiptNo);
     Optional<Payment> findByTransactionRef(String transactionRef);
+    boolean existsByTransactionRef(String transactionRef);
     List<Payment> findByChargeId(Long chargeId);
 
     @Query("select p.charge.campaign.id from Payment p where p.id = :id")

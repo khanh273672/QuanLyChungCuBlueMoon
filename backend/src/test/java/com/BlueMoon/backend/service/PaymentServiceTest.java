@@ -85,12 +85,26 @@ class PaymentServiceTest {
     @Test
     void sameReceiptAndDataReturnsOriginalPaymentEvenAfterCampaignCloses() {
         when(campaigns.findByIdForUpdate(1L)).thenReturn(Optional.of(campaign));
+        when(payments.existsByTransactionRef("BANK-001")).thenReturn(true);
         when(payments.findByReceiptNo("RC-001")).thenReturn(Optional.of(payment));
 
         var response = service.recordPayment(request, "admin");
 
         assertEquals(3L, response.getId());
         assertEquals("CONFIRMED", response.getStatus());
+        verify(payments, never()).save(any());
+    }
+
+    @Test
+    void newReceiptWithAnActiveTransactionReferenceIsRejected() {
+        campaign.setStatus(CampaignStatus.OPEN);
+        when(campaigns.findByIdForUpdate(1L)).thenReturn(Optional.of(campaign));
+        when(payments.existsByTransactionRef("BANK-001")).thenReturn(true);
+
+        var error = assertThrows(ResponseStatusException.class, () -> service.recordPayment(request, "admin"));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertEquals("Mã giao dịch đã được sử dụng", error.getReason());
         verify(payments, never()).save(any());
     }
 
@@ -179,6 +193,7 @@ class PaymentServiceTest {
         assertEquals(paidAt, result.getPaidAt());
         assertNull(payment.getTransactionRef());
         assertEquals("VOID", service.voidAdminPayment(3L).getStatus());
+        when(payments.existsByTransactionRef("BANK-001")).thenReturn(true);
         assertEquals("VOID", service.findRecordedPayment(request).orElseThrow().getStatus());
         assertThrows(IllegalArgumentException.class, () -> service.confirmPayment(3L));
         verify(payments).save(payment);

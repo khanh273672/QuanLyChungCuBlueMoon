@@ -35,7 +35,7 @@ Backend lấy người tạo đợt và người ghi nhận khoản thu từ phi
 
 Trên trang **Đợt thu và thu phí**, chọn **Hủy ghi nhận** ở biên nhận do Ban quản trị nhập nhầm rồi chọn **Xác nhận hủy**. Khoản chờ được giải phóng khỏi hạn mức thu. Nếu đã xác nhận, số đã thu giảm đúng bằng số tiền hủy. Để ghi nhận lại sau khi sửa, dùng mã biên nhận mới. Có thể dùng lại mã giao dịch cũ của khoản Ban quản trị đã hủy.
 
-Gửi lại cùng mã biên nhận với cùng dữ liệu sẽ nhận về khoản đã lưu. Nếu đợt, căn hộ, số tiền, phương thức hoặc mã giao dịch thay đổi, API trả `409 Conflict`. Số tiền ghi nhận dùng đơn vị đồng nguyên.
+Gửi lại cùng mã biên nhận với cùng dữ liệu sẽ nhận về khoản đã lưu. Nếu đợt, căn hộ, số tiền, phương thức hoặc mã giao dịch thay đổi, API trả `409 Conflict`. Dùng một mã giao dịch đang hoạt động trên biên nhận mới cũng trả `409 Conflict`. Số tiền ghi nhận dùng đơn vị đồng nguyên.
 
 ## Kiểm tra kết quả
 
