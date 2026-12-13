@@ -22,6 +22,8 @@ mysql --host=127.0.0.1 --user=root --password --default-character-set=utf8mb4 --
 mysql --host=127.0.0.1 --user=root --password --default-character-set=utf8mb4 --database=bluemoon_test --execute="SOURCE database/seed-demo.sql"
 ```
 
+Bộ dữ liệu mở rộng bổ sung 18 căn hộ từ B201 đến B504, 18 cư dân, 12 xe, 6 đợt thu và 31 biên nhận.
+
 Chạy lệnh thứ hai khi lệnh thứ nhất đã thành công. Mỗi bộ dữ liệu demo được nạp một lần vào schema mới. Để chạy lại từ số liệu ban đầu khi `bluemoon_test` đã có dữ liệu, dùng một MySQL thử nghiệm khác, hoặc đổi tên schema ở hai câu lệnh `CREATE DATABASE` và `USE` trong **bản sao** của tệp đầu. Sau đó dùng cùng tên mới trong tùy chọn `--database`, câu lệnh `GRANT` và URL JDBC bên dưới.
 
 Để cấp riêng một tài khoản MySQL cho ứng dụng, mở `mysql --host=127.0.0.1 --user=root --password` và chạy. Thay giá trị trong `IDENTIFIED BY` bằng mật khẩu MySQL bạn chọn.
@@ -81,6 +83,7 @@ Các tài khoản này dành cho schema mẫu trên máy chạy demo. Mật kh�
 | --- | --- | --- |
 | Ban quản trị | `admin_demo` | `BlueMoonDemo2026!` |
 | Cư dân căn A102 | `cudan_demo` | `BlueMoonResident2026!` |
+| Cư dân căn B205 | `cudan_b205` | `BlueMoonResident2026!` |
 
 ## 5. Kiểm tra sau khi cài
 
@@ -101,6 +104,8 @@ Cư dân thấy chi tiết các xe hoặc hóa đơn thuộc căn hộ đã liê
 - **Phí theo tháng.** Dùng **Xe đăng ký** để quản lý xe theo căn và **Lập phí theo tháng** để tạo phí gửi xe hay nhập hóa đơn điện, nước, Internet. [Các bước lập phí theo tháng](#6-lập-phí-theo-tháng)
 
 Để thử ngay trên dữ liệu mới nạp, Ban quản trị mở đợt **Demo · Tiền điện tháng 12**. Căn A102 có biên nhận `DEMO-ELECTRIC-A102-02` trị giá **50.000 ₫** đang chờ đối chiếu. Chọn **Đối chiếu**, rồi chọn **Đã đối chiếu, xác nhận**. Sau khi xác nhận, **Thống kê phí bắt buộc** của đợt sẽ tăng số **Đã thu** từ **260.000 ₫** lên **310.000 ₫** và giảm **Còn phải thu** từ **280.000 ₫** xuống **230.000 ₫**. Dùng hai hồ sơ trình duyệt riêng nếu muốn mở hai tài khoản cùng lúc.
+
+Tài khoản `cudan_b205` có khoản tiền điện **247.000 ₫** trong đợt **Demo mở rộng · Tiền điện tháng 12** để thử luồng cư dân nộp phí. Chọn kỳ **01/2027** nếu muốn lập thử một đợt phí gửi xe mới với danh sách xe mẫu.
 
 ## Nâng cấp database đã có
 
