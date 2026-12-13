@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import Login from "./Login";
-import "./App.css";
+import Login from "./login.jsx";
+import { requestWithCsrf } from "./session.js";
+import "./app.css";
 
 const normalizePath = (p) => {
   if (!p || p === "/") return "/login";
@@ -93,11 +94,11 @@ function App() {
       return;
     }
 
-    const API_URL = "http://localhost:8080/api/auth/register";
+    const API_URL = "/api/auth/register";
 
     setLoading(true);
     try {
-      const res = await fetch(API_URL, {
+      const res = await requestWithCsrf(API_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -287,6 +288,7 @@ function App() {
                 Đăng nhập
               </a>
             </p>
+            <p><a href="/admin/contribution-reports">Thống kê đóng góp</a></p>
             <span>© 2026 BlueMoon Management System</span>
           </div>
         </div>

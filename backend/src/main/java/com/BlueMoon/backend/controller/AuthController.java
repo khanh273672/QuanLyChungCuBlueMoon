@@ -4,11 +4,20 @@ import com.BlueMoon.backend.dto.LoginRequest;
 import com.BlueMoon.backend.dto.RegisterRequest;
 import com.BlueMoon.backend.model.User;
 import com.BlueMoon.backend.repository.UserRepository;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.authentication.session.SessionAuthenticationStrategy;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -19,10 +28,20 @@ public class AuthController {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final SessionAuthenticationStrategy sessionAuthentication;
+    private final SecurityContextRepository securityContexts;
 
-    public AuthController(UserRepository userRepository, PasswordEncoder passwordEncoder) {
+    public AuthController(UserRepository userRepository, PasswordEncoder passwordEncoder,
+                          SessionAuthenticationStrategy sessionAuthentication, SecurityContextRepository securityContexts) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
+        this.sessionAuthentication = sessionAuthentication;
+        this.securityContexts = securityContexts;
+    }
+
+    @GetMapping("/csrf")
+    public Map<String, String> csrf(CsrfToken token) {
+        return Map.of("headerName", token.getHeaderName(), "token", token.getToken());
     }
 
     @PostMapping("/register")
@@ -58,7 +77,8 @@ public class AuthController {
     }
 
     @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginRequest req) {
+    public ResponseEntity<?> login(@RequestBody LoginRequest req, HttpServletRequest request,
+                                   HttpServletResponse response) {
         if (req.getUsername() == null || req.getUsername().isBlank()
                 || req.getPassword() == null || req.getPassword().isBlank()) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
@@ -82,6 +102,14 @@ public class AuthController {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("message", "Tài khoản chưa được kích hoạt (trạng thái: " + user.getStatus() + ")."));
         }
+
+        var authentication = UsernamePasswordAuthenticationToken.authenticated(user.getUsername(), null,
+                List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole())));
+        sessionAuthentication.onAuthentication(authentication, request, response);
+        var context = SecurityContextHolder.createEmptyContext();
+        context.setAuthentication(authentication);
+        SecurityContextHolder.setContext(context);
+        securityContexts.saveContext(context, request, response);
 
         return ResponseEntity.ok(Map.of(
                 "message", "Đăng nhập thành công!",

@@ -1,0 +1,5 @@
+package com.BlueMoon.backend.model;
+
+public enum FeeCategory {
+    CONTRIBUTION, MANAGEMENT, SERVICE, MOTORBIKE_PARKING, CAR_PARKING, ELECTRICITY, WATER, INTERNET
+}
