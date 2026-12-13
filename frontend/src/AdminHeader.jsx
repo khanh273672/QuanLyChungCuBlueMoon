@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { campaignPage, reportPage } from './adminRoutes.js';
+import { campaignPage, feeTypePage, reportPage } from './adminRoutes.js';
 import { logout } from './session.js';
 import styles from './campaigns.module.css';
 
@@ -25,6 +25,7 @@ export default function AdminHeader({ title, current }) {
         <a className={styles.brand} href={campaignPage}>BlueMoon</a>
         <nav className={styles.nav} aria-label="Quản trị chung cư">
           <a href={campaignPage} aria-current={current === campaignPage ? 'page' : undefined}>Đợt thu và thu phí</a>
+          <a href={feeTypePage} aria-current={current === feeTypePage ? 'page' : undefined}>Loại phí</a>
           <a href={reportPage} aria-current={current === reportPage ? 'page' : undefined}>Thống kê</a>
         </nav>
         <button className={styles.secondary} type="button" onClick={signOut} disabled={busy}>Đăng xuất</button>

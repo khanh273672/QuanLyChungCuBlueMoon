@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 public interface FeeCampaignRepository extends JpaRepository<FeeCampaign, Long> {
     @Query("select c from FeeCampaign c join fetch c.feeType order by c.id desc")
@@ -17,4 +18,9 @@ public interface FeeCampaignRepository extends JpaRepository<FeeCampaign, Long> 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select c from FeeCampaign c where c.id = :id")
     Optional<FeeCampaign> findByIdForUpdate(@Param("id") Long id);
+
+    boolean existsByFeeTypeId(Long feeTypeId);
+
+    @Query("select distinct c.feeType.id from FeeCampaign c")
+    Set<Long> findUsedFeeTypeIds();
 }

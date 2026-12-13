@@ -4,11 +4,13 @@ import './index.css'
 import App from './app.jsx'
 import ContributionPage from './contributionReport.jsx'
 import CampaignPage from './campaigns.jsx'
-import { campaignPage, reportPage } from './adminRoutes.js'
+import FeeTypePage from './feeTypes.jsx'
+import { campaignPage, feeTypePage, reportPage } from './adminRoutes.js'
 
 const path = window.location.pathname.replace(/\/$/, '')
 const Page = {
   [campaignPage]: CampaignPage,
+  [feeTypePage]: FeeTypePage,
   [reportPage]: ContributionPage,
 }[path] ?? App
 

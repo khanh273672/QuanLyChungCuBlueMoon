@@ -25,6 +25,7 @@
 
 .workspace { display: grid; gap: 18px; }
 .columns { display: grid; gap: 18px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+.feeTypeColumns { display: grid; gap: 18px; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); align-items: start; }
 
 .card {
   background: var(--paper);
@@ -44,7 +45,7 @@
 .form { gap: 14px; align-items: start; }
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
 .campaignSelect, .form label { font-size: 14px; font-weight: 650; min-width: 0; }
-.form input:not([type="checkbox"]), .form select, .campaignSelect select {
+.form input:not([type="checkbox"]), .form select, .form textarea, .campaignSelect select {
   background: var(--paper);
   color: var(--ink);
   width: 100%;
@@ -56,6 +57,8 @@
   font: inherit;
   font-weight: 500;
 }
+.form textarea { height: auto; min-height: 74px; resize: vertical; padding-block: 7px; }
+.formActions { display: flex; gap: 8px; flex-wrap: wrap; }
 
 .primary, .secondary {
   cursor: pointer;
@@ -108,9 +111,11 @@
 .tableWrap thead th { background: var(--tint); white-space: nowrap; font-size: 13px; color: var(--muted); }
 .tableWrap tbody tr:last-child > * { border-bottom: 0; }
 .money { white-space: nowrap; }
+.category { display: block; color: var(--muted); font-size: 12px; font-weight: 500; }
+.itemActions .textLink { display: inline-block; margin-left: 8px; white-space: nowrap; }
 
 @media (max-width: 800px) {
-  .columns { grid-template-columns: 1fr; }
+  .columns, .feeTypeColumns { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 510px) {

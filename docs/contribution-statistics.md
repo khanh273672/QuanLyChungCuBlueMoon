@@ -36,7 +36,7 @@ Khi gọi API trực tiếp, lấy `headerName` và `token` từ `GET /api/auth/
 
 | Yêu cầu | Kết quả |
 | --- | --- |
-| `GET /api/fee-types`, `POST /api/fee-types` | Xem hoặc tạo loại phí. `pricingMethod` nhận `PER_APARTMENT` hoặc `PER_M2`. |
+| `GET /api/fee-types`, `POST /api/fee-types`, `PUT /api/fee-types/{id}` | Xem, tạo hoặc sửa loại phí. `pricingMethod` nhận `PER_APARTMENT` hoặc `PER_M2`. |
 | `GET /api/fee-campaigns`, `POST /api/fee-campaigns` | Xem hoặc tạo đợt thu. Gửi `feeTypeId`, `name`, `startDate` và các thông tin phân bổ nếu có. Đợt mới ở trạng thái `OPEN`. |
 | `GET /api/fee-campaigns/{id}/charges` | Xem các khoản phải thu theo căn hộ. Phí bắt buộc tạo khoản trước, đóng góp tự nguyện tạo khoản khi ghi nhận lần đầu. |
 | `POST /api/payments` | Ghi nhận khoản thu `PENDING` bằng `campaignId`, `apartmentId`, `receiptNo`, `amount` và `method`. |
@@ -51,6 +51,8 @@ Gửi lại cùng mã biên nhận với cùng dữ liệu sẽ nhận về kho�
 ## Kiểm tra kết quả
 
 Trong trang **Đợt thu và thu phí**, chọn loại phí và tạo đợt. Chọn căn hộ, nhập số tiền và mã biên nhận, rồi bấm **Ghi nhận khoản thu**. Bấm **Xác nhận** ở dòng biên nhận vừa tạo. Với đợt đóng góp tự nguyện, bấm **Xem thống kê đợt này** để mở đúng báo cáo.
+
+Trong mục **Loại phí**, có thể thêm hoặc sửa tên, nhóm, cách tính, đơn giá mặc định và mô tả. Bấm **Tạo đợt với loại phí này** để mở form tạo đợt với loại vừa lưu. Đơn giá mới dùng cho các đợt tạo sau khi lưu. Nhóm của loại phí đã có đợt thu được khóa để giữ quy tắc thu phí và báo cáo hiện có.
 
 Đợt mẫu “Quỹ vì người nghèo tháng 12” ban đầu có **350.000 đồng, 2 căn, 3 lần đóng**. Lọc riêng ngày 04/12/2026 cho kết quả **50.000 đồng, 1 căn, 1 lần đóng**. Khoản chờ xác nhận và khoản hủy được loại khỏi báo cáo.
 

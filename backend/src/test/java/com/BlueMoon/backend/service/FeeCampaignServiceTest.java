@@ -54,7 +54,7 @@ class FeeCampaignServiceTest {
 
     @Test
     void mandatoryCampaignCreatesChargePerApartment() {
-        when(typeRepo.findById(1L)).thenReturn(Optional.of(mandatory));
+        when(typeRepo.findByIdForUpdate(1L)).thenReturn(Optional.of(mandatory));
         when(apartmentRepo.findAll()).thenReturn(List.of(new Apartment(), new Apartment(), new Apartment()));
 
         CampaignResponse res = service.create(new CampaignRequest(
@@ -74,7 +74,7 @@ class FeeCampaignServiceTest {
 
     @Test
     void voluntaryCampaignCreatesNoCharges() {
-        when(typeRepo.findById(2L)).thenReturn(Optional.of(voluntary));
+        when(typeRepo.findByIdForUpdate(2L)).thenReturn(Optional.of(voluntary));
 
         CampaignResponse res = service.create(new CampaignRequest(
                 2L, "Quỹ vì người nghèo 2026", LocalDate.of(2026, 12, 1), null, null, null, null), "admin");
@@ -85,14 +85,14 @@ class FeeCampaignServiceTest {
 
     @Test
     void voluntaryCampaignRejectsAmountDue() {
-        when(typeRepo.findById(2L)).thenReturn(Optional.of(voluntary));
+        when(typeRepo.findByIdForUpdate(2L)).thenReturn(Optional.of(voluntary));
         assertThrows(ResponseStatusException.class, () -> service.create(new CampaignRequest(
                 2L, "X", LocalDate.of(2026, 12, 1), null, null, new BigDecimal("1000"), null), "admin"));
     }
 
     @Test
     void rejectsEndDateBeforeStartDate() {
-        when(typeRepo.findById(1L)).thenReturn(Optional.of(mandatory));
+        when(typeRepo.findByIdForUpdate(1L)).thenReturn(Optional.of(mandatory));
         assertThrows(ResponseStatusException.class, () -> service.create(new CampaignRequest(
                 1L, "X", LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 1),
                 null, new BigDecimal("1000"), null), "admin"));
@@ -118,7 +118,7 @@ class FeeCampaignServiceTest {
     void perM2ChargeIsUnitPriceTimesArea() {
         mandatory.setPricingMethod(PricingMethod.PER_M2);
         mandatory.setUnitPrice(new BigDecimal("10000"));
-        when(typeRepo.findById(1L)).thenReturn(Optional.of(mandatory));
+        when(typeRepo.findByIdForUpdate(1L)).thenReturn(Optional.of(mandatory));
         when(apartmentRepo.findAll()).thenReturn(List.of(apt("A101", "50"), apt("A102", "65.5")));
 
         service.create(new CampaignRequest(1L, "Phí quản lý T12", LocalDate.of(2026, 12, 1),
@@ -135,7 +135,7 @@ class FeeCampaignServiceTest {
     void perM2RejectsApartmentWithoutArea() {
         mandatory.setPricingMethod(PricingMethod.PER_M2);
         mandatory.setUnitPrice(new BigDecimal("10000"));
-        when(typeRepo.findById(1L)).thenReturn(Optional.of(mandatory));
+        when(typeRepo.findByIdForUpdate(1L)).thenReturn(Optional.of(mandatory));
         when(apartmentRepo.findAll()).thenReturn(List.of(apt("A101", "50"), apt("A999", null)));
 
         assertThrows(ResponseStatusException.class, () -> service.create(new CampaignRequest(

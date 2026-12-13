@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import AdminHeader from './AdminHeader.jsx';
+import Feedback from './Feedback.jsx';
 import { campaignPage, reportPage } from './adminRoutes.js';
 import { campaignRequest } from './campaignApi.js';
 import styles from './campaigns.module.css';
@@ -12,17 +13,11 @@ const money = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND
 const campaignStatus = { OPEN: 'Đang mở', CLOSED: 'Đã đóng', DRAFT: 'Bản nháp' };
 const paymentStatus = { PENDING: 'Chờ xác nhận', CONFIRMED: 'Đã xác nhận', VOID: 'Đã hủy' };
 
-function Feedback({ notice }) {
-  if (!notice) return null;
-  return (
-    <p className={notice.error ? styles.alert : styles.success} role={notice.error ? 'alert' : 'status'}>
-      {notice.message}
-    </p>
-  );
-}
-
 function CampaignForm({ types, apartments, onCreate, busy, notice }) {
-  const [selectedType, setSelectedType] = useState('');
+  const [selectedType, setSelectedType] = useState(() => {
+    const requested = new URLSearchParams(window.location.search).get('feeTypeId');
+    return types.some(type => String(type.id) === requested) ? requested : '';
+  });
   const feeType = types.find(type => String(type.id) === selectedType);
 
   async function submit(event) {
@@ -63,7 +58,7 @@ function CampaignForm({ types, apartments, onCreate, busy, notice }) {
               <label>
                 {feeType.pricingMethod === 'PER_M2' ? 'Đơn giá (đồng/m²)' : 'Đơn giá (đồng/căn)'}
                 <input type="number" name="amountDue" min="0.0001" step="0.0001"
-                  placeholder={feeType.unitPrice == null ? undefined : String(feeType.unitPrice)}
+                  placeholder={feeType.unitPriceExact ?? undefined}
                   required={feeType.unitPrice == null || feeType.unitPrice <= 0} />
               </label>
               <label>Hạn đóng<input type="date" name="dueDate" /></label>
